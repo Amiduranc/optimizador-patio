@@ -1,0 +1,9 @@
+# Dependencias livianas (nube / Render plan free). Sin easyocr ni torch.
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.5
+python-multipart>=0.0.9
+# Pruebas
+pytest>=8
+hypothesis>=6.90
+httpx>=0.27
