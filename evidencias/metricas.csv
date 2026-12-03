@@ -2,3 +2,9 @@ fecha_iso8601,version,metrica,valor,condiciones,notas
 2026-12-03T09:08:42.728-05:00,0.1.0,iso_round_trip_pct,100.0,DATOS_SINTETICOS; n=10000; semilla=2026; CPU local,estimación en simulación con datos sintéticos
 2026-12-03T09:08:42.728-05:00,0.1.0,iso_validacion_us_mediana,3.6,DATOS_SINTETICOS; n=10000; semilla=2026; CPU local,estimación en simulación con datos sintéticos
 2026-12-03T09:08:42.742-05:00,0.1.0,iso_deteccion_error_1_caracter_pct,96.31,DATOS_SINTETICOS; n=10000; semilla=2026; CPU local,estimación en simulación con datos sintéticos
+2026-12-03T09:11:13.136-05:00,0.1.0,ciclo_latencia_nucleo_ms_p50,0.007,DATOS_SINTETICOS; 2000 eventos nucleo y 400 via API; patio demo 200 cont.; CPU local,umbral Req. 3.3-3.4: < 500 ms; estimación en simulación con datos sintéticos
+2026-12-03T09:11:13.140-05:00,0.1.0,ciclo_latencia_nucleo_ms_p95,0.009,DATOS_SINTETICOS; 2000 eventos nucleo y 400 via API; patio demo 200 cont.; CPU local,umbral Req. 3.3-3.4: < 500 ms; estimación en simulación con datos sintéticos
+2026-12-03T09:11:13.148-05:00,0.1.0,ciclo_latencia_nucleo_ms_max,0.043,DATOS_SINTETICOS; 2000 eventos nucleo y 400 via API; patio demo 200 cont.; CPU local,umbral Req. 3.3-3.4: < 500 ms; estimación en simulación con datos sintéticos
+2026-12-03T09:11:13.161-05:00,0.1.0,ciclo_latencia_api_ms_p50,2.363,DATOS_SINTETICOS; 2000 eventos nucleo y 400 via API; patio demo 200 cont.; CPU local,umbral Req. 3.3-3.4: < 500 ms; estimación en simulación con datos sintéticos
+2026-12-03T09:11:13.167-05:00,0.1.0,ciclo_latencia_api_ms_p95,3.079,DATOS_SINTETICOS; 2000 eventos nucleo y 400 via API; patio demo 200 cont.; CPU local,umbral Req. 3.3-3.4: < 500 ms; estimación en simulación con datos sintéticos
+2026-12-03T09:11:13.182-05:00,0.1.0,ciclo_latencia_api_ms_max,21.497,DATOS_SINTETICOS; 2000 eventos nucleo y 400 via API; patio demo 200 cont.; CPU local,umbral Req. 3.3-3.4: < 500 ms; estimación en simulación con datos sintéticos

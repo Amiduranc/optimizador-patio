@@ -20,3 +20,12 @@ Todos los datos usados son **DATOS_SINTETICOS**; las cifras son *estimación en 
 - Pruebas: dígitos de control conocidos, rechazos descriptivos, round-trip con hypothesis y lector sin OCR. pytest: 21 aprobadas.
 - Evidencia (`scripts/generar_evidencias.py iso`, 10 000 códigos sintéticos): round-trip 100 %; validación mediana 3,6 µs; detección de error de un carácter 96,31 %. Esta última no llega a 100 % por una limitación del propio estándar ISO 6346 (pares de letras cuyos valores difieren en 11, p. ej. A/K, y el resto 10 que se asigna a 0). *Estimación en simulación con datos sintéticos.*
 - Pendiente para TRL 4: medir la lectura OCR con fotos reales de contenedores (no se dispone de un banco de imágenes rotulado; no se usan imágenes con personas).
+
+## 2026-12-03 - Bloque 2: ciclo Tomar–Dejar (Req. 3)
+
+- `backend/app/patio.py`: núcleo del gemelo digital (bloque → bahía → fila → nivel), validaciones físicas (ubicación fuera de rango, ocupada, flotante, altura máxima, capacidad por bahía) y conteo de contenedores encima.
+- `backend/app/eventos.py`: `CicloGrua.tomar` / `dejar`. El operador solo indica la ubicación; el código se infiere del gemelo (o se verifica si llega por OCR). Rechaza tomar de ubicación vacía o con carga encima, y dejar en ubicación ocupada, flotante o sobre la altura máxima. Mide la latencia de actualización y registra cada evento en `metricas.csv` con el **ID numérico** del operador (sin nombres; Ley 29733).
+- `backend/app/simulador.py`: generador de contenedores DATOS_SINTETICOS (prefijos ficticios SNT, DMO, PRB, TRL, UND) y patio demo que la API carga al arrancar.
+- Endpoints: `POST /api/v1/grua/tomar`, `POST /api/v1/grua/dejar`, `GET /api/v1/grua/eventos`.
+- pytest: 29 aprobadas.
+- Evidencia (`scripts/generar_evidencias.py ciclo`): 2 000 eventos en el núcleo, p95 = 0,009 ms; 400 eventos vía API HTTP en proceso, p50 = 2,4 ms, p95 = 3,1 ms, máx. = 21,5 ms. Umbral del Req. 3.3-3.4: < 500 ms. *Estimación en simulación con datos sintéticos, CPU local, sin latencia de red.*
