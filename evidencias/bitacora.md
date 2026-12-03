@@ -59,3 +59,14 @@ Todos los datos usados son **DATOS_SINTETICOS**; las cifras son *estimación en 
 - `backend/app/gate.py`: la entrada valida el código ISO 6346, rechaza duplicados (409) y ubica el contenedor donde sugiere el optimizador. La salida exige que el contenedor esté en el patio (404 si no) y sin carga encima, y calcula la estadía y la desviación respecto a la salida estimada. Registra en `metricas.csv` solo `operador_gate_id` numérico.
 - Endpoints: `POST /api/v1/gate/entrada`, `POST /api/v1/gate/salida`, `GET /api/v1/metricas` (filtros por métrica, versión y fechas). Tarjeta Gate en la UI, verificada en navegador.
 - pytest: 50 aprobadas (incluye propiedad de cálculo de desviación con hypothesis).
+
+## 2026-12-03 - Bloque 6: publicación, Ley 29733, reporte consolidado y tasks.md
+
+- `render.yaml` (plan free; build `pip install -r requirements.txt`; start `uvicorn backend.app.api:app --host 0.0.0.0 --port $PORT`; health check `/health`) y `.python-version` 3.11.10.
+- Verificación de despliegue: clon limpio del repositorio en un entorno nuevo con solo `requirements.txt` (sin easyocr, torch ni OpenCV); 50 pruebas aprobadas; arranque con el comando de Render y `PORT=8799`; `/health`, `/`, `/docs` y `/api/v1/gemelo/estado` responden 200 con datos demo; `/api/v1/iso/leer` responde "OCR no disponible".
+- `README.md`: ejecución local, pruebas, regeneración de evidencias, OCR opcional y pasos para publicar en Render.
+- `evidencias/cumplimiento_ley_29733.md`: no se procesa ninguna imagen de personas; la detección de rostros queda fuera de alcance.
+- `evidencias/reporte_trl3.md`: reporte consolidado con evidencia por requisito y capturas (`evidencias/capturas/`).
+- `tasks.md`: 93 tareas marcadas como realizadas, con el archivo real; 13 marcadas "diferido a TRL 4" o fuera de alcance.
+- Nota sobre `metricas.csv`: las 2 filas `ciclo_tomar_ms` provienen de la prueba de la UI en navegador del bloque 3 (eventos reales sobre el patio demo sintético). Después, las pruebas de UI se ejecutaron con `METRICAS_CSV` apuntando a un archivo temporal para no mezclar registros.
+- pytest: 50 aprobadas.
