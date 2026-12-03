@@ -1,0 +1,4 @@
+fecha_iso8601,version,metrica,valor,condiciones,notas
+2026-12-03T09:08:42.728-05:00,0.1.0,iso_round_trip_pct,100.0,DATOS_SINTETICOS; n=10000; semilla=2026; CPU local,estimación en simulación con datos sintéticos
+2026-12-03T09:08:42.728-05:00,0.1.0,iso_validacion_us_mediana,3.6,DATOS_SINTETICOS; n=10000; semilla=2026; CPU local,estimación en simulación con datos sintéticos
+2026-12-03T09:08:42.742-05:00,0.1.0,iso_deteccion_error_1_caracter_pct,96.31,DATOS_SINTETICOS; n=10000; semilla=2026; CPU local,estimación en simulación con datos sintéticos
