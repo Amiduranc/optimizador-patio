@@ -90,7 +90,8 @@ class ConfigPatio(BaseModel):
         return len(self.bloques) * self.bahias * por_bahia
 
     def descripcion(self) -> str:
-        return (f"{len(self.bloques)} bloques x {self.bahias} bahías x {self.filas} filas x "
+        nb = len(self.bloques)
+        return (f"{nb} bloque{'s' if nb > 1 else ''} x {self.bahias} bahías x {self.filas} filas x "
                 f"{self.altura_maxima} niveles")
 
 

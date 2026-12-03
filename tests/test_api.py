@@ -54,3 +54,16 @@ def test_gemelo_exportar_importar():
     r = cliente.post("/api/v1/gemelo/importar", content=texto)
     assert r.status_code == 200 and r.json()["exitoso"]
     assert cliente.post("/api/v1/gemelo/importar", content=texto.replace("SNT", "XXX", 1)).status_code == 400
+
+
+def test_optimizador_sugerir_y_comparar():
+    from backend.app.api import estado
+    estado.reiniciar()
+    r = cliente.post("/api/v1/optimizador/sugerir", json={"fecha_salida_estimada": "2026-12-20T10:00:00-05:00"})
+    assert r.status_code == 200 and 0 <= r.json()["score_optimizacion"] <= 100
+    codigo = next(iter(estado.patio.posiciones))
+    assert cliente.post("/api/v1/optimizador/sugerir", json={"codigo": codigo}).status_code == 200
+    assert cliente.post("/api/v1/optimizador/sugerir", json={}).status_code == 400
+    r = cliente.post("/api/v1/optimizador/comparar", json={"tamanio_muestra": 40, "semillas": 1})
+    assert r.status_code == 200 and "mejora_remociones_pct" in r.json()
+    assert cliente.post("/api/v1/optimizador/comparar", json={"tamanio_muestra": 5}).status_code == 422

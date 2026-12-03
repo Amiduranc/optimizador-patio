@@ -1,0 +1,464 @@
+{
+ "generado": "2026-12-03T09:19:42.025-05:00",
+ "version_sistema": "0.1.0",
+ "origen_datos": "DATOS_SINTETICOS",
+ "nota": "estimación en simulación con datos sintéticos",
+ "principales": [
+  {
+   "origen_datos": "DATOS_SINTETICOS",
+   "version_sistema": "0.1.0",
+   "tamanio_muestra": 100,
+   "semillas": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sigma_horas": 12.0,
+   "configuracion_patio": "1 bloque x 6 bahías x 5 filas x 4 niveles",
+   "capacidad": 120,
+   "remociones_optimizador": 14,
+   "remociones_optimizador_desv": 1.58,
+   "remociones_tradicional": 111.6,
+   "remociones_tradicional_desv": 11.87,
+   "tiempo_promedio_optimizador_min": 3.01,
+   "tiempo_promedio_tradicional_min": 5.41,
+   "remociones_nivelada": 58.6,
+   "tiempo_promedio_nivelada_min": 4.13,
+   "ocupacion_maxima_pct": 81.16,
+   "rechazados_optimizador": 0,
+   "rechazados_tradicional": 0,
+   "decision_optimizador_ms_p95": 0.056,
+   "corridas": [
+    {
+     "semilla": 1,
+     "optimizador": {
+      "estrategia": "optimizador",
+      "remociones": 13,
+      "tiempo_promedio_min": 2.981,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 78.3,
+      "decision_ms_p95": 0.048
+     },
+     "tradicional": {
+      "estrategia": "tradicional",
+      "remociones": 105,
+      "tiempo_promedio_min": 5.24,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 78.3,
+      "decision_ms_p95": 0.006
+     },
+     "nivelada": {
+      "estrategia": "nivelada",
+      "remociones": 54,
+      "tiempo_promedio_min": 4.013,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 78.3,
+      "decision_ms_p95": 0.086
+     }
+    },
+    {
+     "semilla": 2,
+     "optimizador": {
+      "estrategia": "optimizador",
+      "remociones": 14,
+      "tiempo_promedio_min": 3.01,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 81.7,
+      "decision_ms_p95": 0.052
+     },
+     "tradicional": {
+      "estrategia": "tradicional",
+      "remociones": 103,
+      "tiempo_promedio_min": 5.189,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 81.7,
+      "decision_ms_p95": 0.007
+     },
+     "nivelada": {
+      "estrategia": "nivelada",
+      "remociones": 54,
+      "tiempo_promedio_min": 4.014,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 81.7,
+      "decision_ms_p95": 0.034
+     }
+    },
+    {
+     "semilla": 3,
+     "optimizador": {
+      "estrategia": "optimizador",
+      "remociones": 12,
+      "tiempo_promedio_min": 2.962,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 83.3,
+      "decision_ms_p95": 0.053
+     },
+     "tradicional": {
+      "estrategia": "tradicional",
+      "remociones": 125,
+      "tiempo_promedio_min": 5.743,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 83.3,
+      "decision_ms_p95": 0.006
+     },
+     "nivelada": {
+      "estrategia": "nivelada",
+      "remociones": 62,
+      "tiempo_promedio_min": 4.216,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 83.3,
+      "decision_ms_p95": 0.032
+     }
+    },
+    {
+     "semilla": 4,
+     "optimizador": {
+      "estrategia": "optimizador",
+      "remociones": 16,
+      "tiempo_promedio_min": 3.05,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 80.8,
+      "decision_ms_p95": 0.047
+     },
+     "tradicional": {
+      "estrategia": "tradicional",
+      "remociones": 124,
+      "tiempo_promedio_min": 5.713,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 80.8,
+      "decision_ms_p95": 0.007
+     },
+     "nivelada": {
+      "estrategia": "nivelada",
+      "remociones": 72,
+      "tiempo_promedio_min": 4.461,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 80.8,
+      "decision_ms_p95": 0.035
+     }
+    },
+    {
+     "semilla": 5,
+     "optimizador": {
+      "estrategia": "optimizador",
+      "remociones": 15,
+      "tiempo_promedio_min": 3.032,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 81.7,
+      "decision_ms_p95": 0.056
+     },
+     "tradicional": {
+      "estrategia": "tradicional",
+      "remociones": 101,
+      "tiempo_promedio_min": 5.142,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 81.7,
+      "decision_ms_p95": 0.007
+     },
+     "nivelada": {
+      "estrategia": "nivelada",
+      "remociones": 51,
+      "tiempo_promedio_min": 3.933,
+      "recuperados": 100,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 81.7,
+      "decision_ms_p95": 0.036
+     }
+    }
+   ],
+   "mejora_remociones_pct": 87.5,
+   "mejora_tiempo_pct": 44.4,
+   "mejora_remociones_vs_nivelada_pct": 76.1,
+   "mejora_tiempo_vs_nivelada_pct": 27.1
+  },
+  {
+   "origen_datos": "DATOS_SINTETICOS",
+   "version_sistema": "0.1.0",
+   "tamanio_muestra": 500,
+   "semillas": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sigma_horas": 12.0,
+   "configuracion_patio": "2 bloques x 10 bahías x 5 filas x 4 niveles",
+   "capacidad": 400,
+   "remociones_optimizador": 93,
+   "remociones_optimizador_desv": 15.18,
+   "remociones_tradicional": 670.6,
+   "remociones_tradicional_desv": 17.01,
+   "tiempo_promedio_optimizador_min": 3.41,
+   "tiempo_promedio_tradicional_min": 6.17,
+   "remociones_nivelada": 378,
+   "tiempo_promedio_nivelada_min": 4.87,
+   "ocupacion_maxima_pct": 85.4,
+   "rechazados_optimizador": 0,
+   "rechazados_tradicional": 0,
+   "decision_optimizador_ms_p95": 0.169,
+   "corridas": [
+    {
+     "semilla": 1,
+     "optimizador": {
+      "estrategia": "optimizador",
+      "remociones": 77,
+      "tiempo_promedio_min": 3.312,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 85.5,
+      "decision_ms_p95": 0.151
+     },
+     "tradicional": {
+      "estrategia": "tradicional",
+      "remociones": 672,
+      "tiempo_promedio_min": 6.169,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 85.5,
+      "decision_ms_p95": 0.018
+     },
+     "nivelada": {
+      "estrategia": "nivelada",
+      "remociones": 378,
+      "tiempo_promedio_min": 4.868,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 85.5,
+      "decision_ms_p95": 0.129
+     }
+    },
+    {
+     "semilla": 2,
+     "optimizador": {
+      "estrategia": "optimizador",
+      "remociones": 107,
+      "tiempo_promedio_min": 3.486,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 86.5,
+      "decision_ms_p95": 0.154
+     },
+     "tradicional": {
+      "estrategia": "tradicional",
+      "remociones": 657,
+      "tiempo_promedio_min": 6.106,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 86.5,
+      "decision_ms_p95": 0.017
+     },
+     "nivelada": {
+      "estrategia": "nivelada",
+      "remociones": 383,
+      "tiempo_promedio_min": 4.896,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 86.5,
+      "decision_ms_p95": 0.136
+     }
+    },
+    {
+     "semilla": 3,
+     "optimizador": {
+      "estrategia": "optimizador",
+      "remociones": 111,
+      "tiempo_promedio_min": 3.509,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 83.8,
+      "decision_ms_p95": 0.158
+     },
+     "tradicional": {
+      "estrategia": "tradicional",
+      "remociones": 650,
+      "tiempo_promedio_min": 6.087,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 83.8,
+      "decision_ms_p95": 0.018
+     },
+     "nivelada": {
+      "estrategia": "nivelada",
+      "remociones": 356,
+      "tiempo_promedio_min": 4.763,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 83.8,
+      "decision_ms_p95": 0.123
+     }
+    },
+    {
+     "semilla": 4,
+     "optimizador": {
+      "estrategia": "optimizador",
+      "remociones": 82,
+      "tiempo_promedio_min": 3.361,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 85.2,
+      "decision_ms_p95": 0.154
+     },
+     "tradicional": {
+      "estrategia": "tradicional",
+      "remociones": 689,
+      "tiempo_promedio_min": 6.263,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 85.2,
+      "decision_ms_p95": 0.014
+     },
+     "nivelada": {
+      "estrategia": "nivelada",
+      "remociones": 391,
+      "tiempo_promedio_min": 4.927,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 85.2,
+      "decision_ms_p95": 0.122
+     }
+    },
+    {
+     "semilla": 5,
+     "optimizador": {
+      "estrategia": "optimizador",
+      "remociones": 88,
+      "tiempo_promedio_min": 3.377,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 86.0,
+      "decision_ms_p95": 0.169
+     },
+     "tradicional": {
+      "estrategia": "tradicional",
+      "remociones": 685,
+      "tiempo_promedio_min": 6.244,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 86.0,
+      "decision_ms_p95": 0.019
+     },
+     "nivelada": {
+      "estrategia": "nivelada",
+      "remociones": 382,
+      "tiempo_promedio_min": 4.881,
+      "recuperados": 500,
+      "rechazados": 0,
+      "ocupacion_maxima_pct": 86.0,
+      "decision_ms_p95": 0.113
+     }
+    }
+   ],
+   "mejora_remociones_pct": 86.1,
+   "mejora_tiempo_pct": 44.7,
+   "mejora_remociones_vs_nivelada_pct": 75.4,
+   "mejora_tiempo_vs_nivelada_pct": 30.0
+  }
+ ],
+ "sensibilidad": [
+  {
+   "tamanio_muestra": 100,
+   "sigma_horas": 0.0,
+   "remociones_optimizador": 0,
+   "remociones_tradicional": 118.2,
+   "remociones_nivelada": 64.4,
+   "mejora_remociones_pct": 100.0,
+   "mejora_remociones_vs_nivelada_pct": 100.0,
+   "mejora_tiempo_pct": 52.2,
+   "mejora_tiempo_vs_nivelada_pct": 37.7
+  },
+  {
+   "tamanio_muestra": 100,
+   "sigma_horas": 12.0,
+   "remociones_optimizador": 14,
+   "remociones_tradicional": 111.6,
+   "remociones_nivelada": 58.6,
+   "mejora_remociones_pct": 87.5,
+   "mejora_remociones_vs_nivelada_pct": 76.1,
+   "mejora_tiempo_pct": 44.4,
+   "mejora_tiempo_vs_nivelada_pct": 27.1
+  },
+  {
+   "tamanio_muestra": 100,
+   "sigma_horas": 24.0,
+   "remociones_optimizador": 28,
+   "remociones_tradicional": 110,
+   "remociones_nivelada": 61,
+   "mejora_remociones_pct": 74.5,
+   "mejora_remociones_vs_nivelada_pct": 54.1,
+   "mejora_tiempo_pct": 37.3,
+   "mejora_tiempo_vs_nivelada_pct": 19.8
+  },
+  {
+   "tamanio_muestra": 100,
+   "sigma_horas": 48.0,
+   "remociones_optimizador": 55,
+   "remociones_tradicional": 107.2,
+   "remociones_nivelada": 53,
+   "mejora_remociones_pct": 48.7,
+   "mejora_remociones_vs_nivelada_pct": -3.8,
+   "mejora_tiempo_pct": 24.0,
+   "mejora_tiempo_vs_nivelada_pct": -0.8
+  },
+  {
+   "tamanio_muestra": 500,
+   "sigma_horas": 0.0,
+   "remociones_optimizador": 1.4,
+   "remociones_tradicional": 670,
+   "remociones_nivelada": 378.2,
+   "mejora_remociones_pct": 99.8,
+   "mejora_remociones_vs_nivelada_pct": 99.6,
+   "mejora_tiempo_pct": 51.9,
+   "mejora_tiempo_vs_nivelada_pct": 38.9
+  },
+  {
+   "tamanio_muestra": 500,
+   "sigma_horas": 12.0,
+   "remociones_optimizador": 93,
+   "remociones_tradicional": 670.6,
+   "remociones_nivelada": 378,
+   "mejora_remociones_pct": 86.1,
+   "mejora_remociones_vs_nivelada_pct": 75.4,
+   "mejora_tiempo_pct": 44.7,
+   "mejora_tiempo_vs_nivelada_pct": 30.0
+  },
+  {
+   "tamanio_muestra": 500,
+   "sigma_horas": 24.0,
+   "remociones_optimizador": 189.4,
+   "remociones_tradicional": 633.2,
+   "remociones_nivelada": 380.4,
+   "mejora_remociones_pct": 70.1,
+   "mejora_remociones_vs_nivelada_pct": 50.2,
+   "mejora_tiempo_pct": 35.1,
+   "mejora_tiempo_vs_nivelada_pct": 20.3
+  },
+  {
+   "tamanio_muestra": 500,
+   "sigma_horas": 48.0,
+   "remociones_optimizador": 304.4,
+   "remociones_tradicional": 648,
+   "remociones_nivelada": 361,
+   "mejora_remociones_pct": 53.0,
+   "mejora_remociones_vs_nivelada_pct": 15.7,
+   "mejora_tiempo_pct": 26.6,
+   "mejora_tiempo_vs_nivelada_pct": 7.3
+  }
+ ]
+}

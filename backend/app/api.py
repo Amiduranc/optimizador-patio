@@ -1,6 +1,9 @@
 """API REST del Optimizador de Patio (FastAPI). Sirve también el frontend en "/"."""
 from __future__ import annotations
 
+import json
+import time
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
@@ -14,11 +17,13 @@ from backend.app.iso6346 import (CodigoISO6346, ErrorISO6346, formatear,
 from backend.app.eventos import CicloGrua, EventoGrua
 from backend.app.metricas import ahora_iso, registrar_metrica
 from backend.app.patio import ErrorPatio, Patio, Ubicacion
-from backend.app.simulador import crear_patio_demo
+from backend.app.optimizador import sugerir_ubicacion
+from backend.app.simulador import comparar, crear_patio_demo
 from vision import lector
 
 RAIZ = Path(__file__).resolve().parents[2]
 DIR_FRONTEND = RAIZ / "frontend"
+RESULTADOS_SIMULACION = RAIZ / "evidencias" / "resultados_simulacion.json"
 
 app = FastAPI(
     title="Optimizador de Patio - TRL 3",
@@ -186,6 +191,71 @@ def demo_reiniciar() -> dict:
     """Vuelve a cargar el patio de demostración (DATOS_SINTETICOS)."""
     estado.reiniciar()
     return {"exitoso": True, "contenedores": estado.patio.total_en_patio}
+
+
+# ---------------------------------------------------------------- Optimizador
+
+class SolicitudSugerencia(BaseModel):
+    codigo: str | None = Field(None, description="Contenedor ya registrado (en grúa o en patio)",
+                               examples=["CSQU3054383"])
+    fecha_salida_estimada: datetime | None = Field(
+        None, description="Para un contenedor nuevo: su fecha de salida estimada")
+
+
+class RespuestaSugerencia(BaseModel):
+    ubicacion: Ubicacion
+    score_optimizacion: float = Field(..., ge=0, le=100)
+    razonamiento: str
+    bloqueos: int
+    alternativas: list[Ubicacion]
+    tiempo_calculo_ms: float
+
+
+@app.post("/api/v1/optimizador/sugerir", response_model=RespuestaSugerencia, tags=["optimizador"])
+def optimizador_sugerir(s: SolicitudSugerencia) -> RespuestaSugerencia:
+    """Ubicación óptima para un contenedor según su fecha de salida (Req. 6)."""
+    p = estado.patio
+    if s.codigo:
+        try:
+            codigo = formatear(parsear(s.codigo))
+        except ErrorISO6346 as e:
+            raise _error_400(e)
+        if codigo not in p.contenedores:
+            raise HTTPException(status_code=404, detail=f"El contenedor {codigo} no está en el patio")
+        salida = p.contenedores[codigo].fecha_salida_estimada
+        excluir = p.posiciones[codigo].pila if codigo in p.posiciones else None
+    elif s.fecha_salida_estimada:
+        salida, excluir = s.fecha_salida_estimada, None
+        if salida.tzinfo is None:
+            salida = salida.astimezone()
+    else:
+        raise HTTPException(status_code=400, detail="Indique codigo o fecha_salida_estimada")
+    t0 = time.perf_counter()
+    try:
+        sug = sugerir_ubicacion(p, salida, excluir_pila=excluir)
+    except ErrorPatio as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    return RespuestaSugerencia(**sug.__dict__, tiempo_calculo_ms=round((time.perf_counter() - t0) * 1000, 3))
+
+
+class SolicitudComparacion(BaseModel):
+    tamanio_muestra: int = Field(100, ge=20, le=1000, examples=[100])
+    semillas: int = Field(3, ge=1, le=10, description="Número de repeticiones con semillas distintas")
+    sigma_horas: float = Field(12.0, ge=0, le=96, description="Desvío de la salida real vs. estimada")
+
+
+@app.post("/api/v1/optimizador/comparar", tags=["optimizador"])
+def optimizador_comparar(s: SolicitudComparacion) -> dict:
+    """Simulación Optimizador vs. Tradicional con DATOS_SINTETICOS (Req. 7)."""
+    return comparar(s.tamanio_muestra, list(range(1, s.semillas + 1)), s.sigma_horas)
+
+
+@app.get("/api/v1/optimizador/comparacion", tags=["optimizador"])
+def optimizador_comparacion() -> dict:
+    """Últimos resultados oficiales generados por scripts/generar_evidencias.py."""
+    if not RESULTADOS_SIMULACION.exists():
+        raise HTTPException(status_code=404, detail="Aún no se generaron resultados de simulación")
+    return json.loads(RESULTADOS_SIMULACION.read_text(encoding="utf-8"))
 
 
 # El frontend se monta al final para no tapar las rutas de la API.

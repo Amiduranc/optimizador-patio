@@ -37,3 +37,18 @@ Todos los datos usados son **DATOS_SINTETICOS**; las cifras son *estimación en 
 - Frontend servido en `/`: vista 2D (planta por bloque; cada pila muestra sus niveles coloreados por riesgo: verde 0 encima, ámbar 1-2, rojo > 2), vista 3D con Three.js 0.170 por CDN (órbita, clic para seleccionar pila), filtros por bloque, bahía, fila y nivel que aplican a ambas vistas, panel Tomar–Dejar, validador ISO y lectura de imagen. Polling cada 2 s; las pilas que cambian destellan.
 - Verificación en navegador (Chromium headless con Playwright): carga, Tomar desde la UI y reflejo del cambio en el siguiente sondeo, rechazo de código ISO inválido y render 3D. Sin errores de JavaScript.
 - pytest: 35 aprobadas.
+
+## 2026-12-03 - Bloque 4: optimizador y comparación (Req. 6-7)
+
+- `backend/app/optimizador.py`: heurística voraz. Costo por pila = 10 × (contenedores que salen antes y quedarían bloqueados) + holgura normalizada entre fechas de salida + 1,0 si la pila está vacía + 0,05 por nivel; score = 100 / (1 + costo). Respeta altura máxima y capacidad por bahía; responde "Patio lleno" si no hay lugar.
+- `backend/app/simulador.py`: simulación de eventos (llegadas y salidas reales con desvío σ respecto a la estimada, igual para todas las estrategias), reubicación de los contenedores que están encima (remociones) y tiempo de recuperación con parámetros supuestos y documentados. Tres estrategias: optimizador, **tradicional** (primera ubicación libre, según el diseño) y **nivelada** (pila más baja), que se agregó como línea base más exigente para no sobreestimar el beneficio.
+- Endpoints: `POST /api/v1/optimizador/sugerir`, `POST /api/v1/optimizador/comparar`, `GET /api/v1/optimizador/comparacion`. Pestaña "Optimizador vs. tradicional" en la UI y botón "Sugerir ubicación" en el panel de grúa.
+- Evidencia (`scripts/generar_evidencias.py simulacion`, 5 semillas, σ = 12 h; *estimación en simulación con datos sintéticos*):
+  - n = 100: remociones 14 vs. 111,6 (tradicional), **mejora 87,5 %**; tiempo promedio **mejora 44,4 %**; vs. nivelada 76,1 % menos remociones.
+  - n = 500: remociones 93 vs. 670,6, **mejora 86,1 %**; tiempo promedio **mejora 44,7 %**; vs. nivelada 75,4 % menos remociones.
+  - Sensibilidad: con σ = 48 h la ventaja frente a la nivelada cae a −3,8 % (n = 100) y 15,7 % (n = 500). El beneficio depende de la calidad de la fecha de salida estimada: hipótesis a validar en TRL 4.
+  - Decisión del optimizador p95 < 0,2 ms (requisito < 5 s).
+  - Reporte: `evidencias/reporte_comparacion.md`; datos por corrida: `evidencias/resultados_simulacion.json`.
+- Reproducibilidad: la simulación se ejecutó dos veces (la segunda tras corregir la redacción "1 bloques" en la descripción del patio) y dio valores idénticos; ambas corridas quedan registradas en `metricas.csv`.
+- Corrección de UI: los colores por nivel de la vista 2D no se veían por especificidad CSS; corregido y verificado con captura.
+- pytest: 44 aprobadas.

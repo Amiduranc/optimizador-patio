@@ -268,3 +268,69 @@ for (const b of document.querySelectorAll(".pestana")) {
 }
 
 sondear();
+
+// ------------------------------------------------------------------ comparación (Req. 7)
+const num = (v) => (typeof v === "number" ? v.toLocaleString("es-PE", { maximumFractionDigits: 2 }) : v);
+
+function barras(titulo, filas) {
+  const max = Math.max(...filas.map((f) => f[1])) || 1;
+  return `<h3>${titulo}</h3><div class="barras">${filas.map(([n, v, c]) =>
+    `<span>${n}</span><div class="barra-h ${c}" style="width:${Math.max(2, (100 * v) / max)}%"></div><span>${num(v)}</span>`).join("")}</div>`;
+}
+
+function tarjetaResultado(r) {
+  return `<div class="tarjeta">
+    <h2>${r.tamanio_muestra} contenedores · ${r.configuracion_patio} · ocupación máx. ${num(r.ocupacion_maxima_pct)} %</h2>
+    <div style="display:flex;gap:32px;flex-wrap:wrap">
+      <div><div class="mejora">${num(r.mejora_remociones_pct)} %</div><span class="tenue">menos remociones vs. tradicional</span></div>
+      <div><div class="mejora">${num(r.mejora_tiempo_pct)} %</div><span class="tenue">menos tiempo promedio vs. tradicional</span></div>
+      <div><div class="mejora" style="color:var(--primario)">${num(r.mejora_remociones_vs_nivelada_pct)} %</div><span class="tenue">menos remociones vs. nivelada</span></div>
+    </div>
+    ${barras("Remociones totales (media de " + r.semillas.length + " corridas)", [
+      ["Optimizador", r.remociones_optimizador, "opt"], ["Nivelada", r.remociones_nivelada, "tra"],
+      ["Tradicional", r.remociones_tradicional, "tra"]])}
+    ${barras("Tiempo promedio de recuperación (min)", [
+      ["Optimizador", r.tiempo_promedio_optimizador_min, "opt"], ["Nivelada", r.tiempo_promedio_nivelada_min, "tra"],
+      ["Tradicional", r.tiempo_promedio_tradicional_min, "tra"]])}
+    <p class="tenue">σ salida real vs. estimada: ${r.sigma_horas} h · decisión p95: ${r.decision_optimizador_ms_p95} ms ·
+      <strong class="sintetico">DATOS_SINTETICOS</strong> — estimación en simulación con datos sintéticos.</p>
+  </div>`;
+}
+
+async function cargarComparacion() {
+  const cont = $("comparacion");
+  let html = `<div class="tarjeta"><h2>Ejecutar simulación</h2>
+    <div class="fila-form" style="max-width:640px">
+      <label>Contenedores <input id="c-n" type="number" min="20" max="1000" value="100"></label>
+      <label>Corridas (semillas) <input id="c-s" type="number" min="1" max="10" value="3"></label>
+      <label>σ salida (h) <input id="c-sigma" type="number" min="0" max="96" value="12"></label>
+      <button id="btn-comparar">Simular</button>
+    </div><div id="c-res"></div></div>`;
+  try {
+    const d = await api("/api/v1/optimizador/comparacion");
+    html += `<p class="tenue">Resultados oficiales generados el ${fecha(d.generado)} (versión ${d.version_sistema}).
+      Ver <code>evidencias/reporte_comparacion.md</code>.</p>` + d.principales.map(tarjetaResultado).join("");
+    html += `<div class="tarjeta"><h2>Sensibilidad a la calidad de la fecha de salida</h2>
+      <table><tr><th>n</th><th>σ (h)</th><th>Rem. opt.</th><th>Rem. trad.</th><th>Rem. niv.</th><th>Mejora vs. trad.</th><th>Mejora vs. niv.</th></tr>
+      ${d.sensibilidad.map((x) => `<tr><td>${x.tamanio_muestra}</td><td>${x.sigma_horas}</td><td>${num(x.remociones_optimizador)}</td>
+        <td>${num(x.remociones_tradicional)}</td><td>${num(x.remociones_nivelada)}</td><td>${num(x.mejora_remociones_pct)} %</td>
+        <td>${num(x.mejora_remociones_vs_nivelada_pct)} %</td></tr>`).join("")}</table></div>`;
+  } catch (err) {
+    html += `<p class="tenue">${err.message}</p>`;
+  }
+  cont.innerHTML = html;
+  $("btn-comparar").onclick = async (ev) => {
+    ev.target.disabled = true;
+    $("c-res").innerHTML = '<p class="tenue">Simulando…</p>';
+    try {
+      const r = await postJSON("/api/v1/optimizador/comparar", {
+        tamanio_muestra: +$("c-n").value, semillas: +$("c-s").value, sigma_horas: +$("c-sigma").value });
+      $("c-res").innerHTML = tarjetaResultado(r);
+    } catch (err) {
+      $("c-res").innerHTML = `<p class="mensaje error">${err.message}</p>`;
+    } finally {
+      ev.target.disabled = false;
+    }
+  };
+}
+document.addEventListener("vista-cambiada", (e) => { if (e.detail === "comparacion") cargarComparacion(); });

@@ -47,6 +47,8 @@ main { display: grid; grid-template-columns: 1fr 360px; gap: 16px; padding: 16px
 .pila b { align-self: center; font-size: 13px; color: var(--texto); min-width: 10px; }
 .niveles { display: flex; flex-direction: column-reverse; gap: 2px; width: 18px; }
 .niveles i { flex: 1; border-radius: 2px; background: #dfe4ea; }
+.niveles i.r-bajo { background: var(--bajo); } .niveles i.r-medio { background: var(--medio); }
+.niveles i.r-alto { background: var(--alto); }
 .pila:hover { border-color: #9fb3c8; }
 .pila.sel { border-color: #102a43; box-shadow: 0 0 0 2px #fff inset; }
 .pila.atenuada { opacity: .18; }
