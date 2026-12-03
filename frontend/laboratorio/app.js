@@ -285,7 +285,7 @@ for (const b of document.querySelectorAll(".pestana")) {
     document.querySelectorAll(".vista").forEach((v) => v.classList.toggle("activa", v.id === "vista-" + b.dataset.vista));
     document.dispatchEvent(new CustomEvent("vista-cambiada", { detail: b.dataset.vista }));
     if (b.dataset.vista === "3d" && !window.__vista3dCargada) {
-      $("lienzo-3d").innerHTML = '<div class="aviso3d">No se pudo cargar Three.js desde el CDN (¿sin internet?). La vista 2D y la API siguen disponibles.</div>';
+      $("lienzo-3d").innerHTML = '<div class="aviso3d">No se pudo cargar Three.js. La vista 2D y la API siguen disponibles.</div>';
     }
   };
 }

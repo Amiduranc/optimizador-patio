@@ -11,14 +11,16 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend.app import VERSION
+from backend.app import VERSION, citas, dercas, sistema, trazabilidad
 from backend.app.iso6346 import (CodigoISO6346, ErrorISO6346, formatear,
                                  formatear_legible, parsear)
 from backend.app.eventos import CicloGrua, EventoGrua
 from backend.app.gate import ErrorDuplicado, ErrorNoEncontrado, Gate
 from backend.app.metricas import ahora_iso, consultar_metricas, registrar_metrica
 from backend.app.patio import Contenedor, ErrorPatio, Patio, Ubicacion
+from backend.app.motor_plan import comparar as comparar_planes
 from backend.app.optimizador import sugerir_ubicacion
+from backend.app.percepcion import CAMARAS
 from backend.app.simulador import comparar, crear_patio_demo
 from vision import lector
 
@@ -29,7 +31,9 @@ RESULTADOS_SIMULACION = RAIZ / "evidencias" / "resultados_simulacion.json"
 app = FastAPI(
     title="Optimizador de Patio - TRL 3",
     version=VERSION,
-    description="Prototipo PROCIENCIA E041-2027-02 (UNDC). Todos los datos son DATOS_SINTETICOS.",
+    description=("Prototipo PROCIENCIA E041-2027-02 (UNDC). Todos los datos son DATOS_SINTETICOS y todas las cifras "
+                 "son una estimación en simulación con datos sintéticos. La interfaz está en / y el laboratorio del "
+                 "gemelo (ciclo Tomar–Dejar, optimizador por fecha de salida, OCR) en /laboratorio/."),
 )
 
 
@@ -306,6 +310,169 @@ def gate_salida(s: SolicitudSalida) -> dict:
         raise HTTPException(status_code=404, detail=str(e))
     except (ErrorPatio, ErrorISO6346) as e:
         raise _error_400(e)
+
+
+# ---------------------------------------------------------------- Sistema integrado (semilla, turno, respaldo)
+
+@app.get("/api/v1/sistema/semilla", tags=["sistema"])
+def sistema_semilla() -> Response:
+    """Datos iniciales del depósito de demostración: layout, gemelo, patio físico, citas, plan y recursos (DATOS_SINTETICOS)."""
+    return Response(sistema.texto_semilla(), media_type="application/json")
+
+
+@app.get("/api/v1/sistema/semilla.js", tags=["sistema"], include_in_schema=False)
+def sistema_semilla_js() -> Response:
+    """La misma semilla como script (`window.SEMILLA_SISTEMA`), para que la interfaz arranque sin esperas."""
+    return Response(sistema.semilla_js(), media_type="text/javascript; charset=utf-8")
+
+
+@app.get("/api/v1/sistema/turno", tags=["sistema"])
+def sistema_turno() -> dict:
+    """Resumen del turno calculado en el servidor: plan tradicional vs. optimizado, percepción, trazabilidad y 14 KPI."""
+    return sistema.resumen_turno()
+
+
+@app.post("/api/v1/sistema/respaldo", tags=["sistema"])
+async def sistema_respaldo_guardar(request: Request) -> dict:
+    """Guarda en memoria una copia del estado de la interfaz y devuelve su checksum SHA-256."""
+    try:
+        estado_ui = json.loads((await request.body()).decode("utf-8"))
+        if not isinstance(estado_ui, dict):
+            raise ValueError("El respaldo debe ser un objeto JSON")
+        return sistema.guardar_respaldo(estado_ui)
+    except ValueError as e:
+        raise _error_400(e)
+
+
+@app.get("/api/v1/sistema/respaldo", tags=["sistema"])
+def sistema_respaldo_leer() -> dict:
+    """Devuelve el último respaldo guardado (se pierde al reiniciar el servidor)."""
+    r = sistema.leer_respaldo()
+    if r is None:
+        raise HTTPException(status_code=404, detail="No hay ningún respaldo guardado en este servidor")
+    return r
+
+
+# ---------------------------------------------------------------- Nomenclatura DERCAS
+
+@app.get("/api/v1/dercas/{codigo}", tags=["dercas"])
+def dercas_posicion(codigo: str) -> dict:
+    """Interpreta una posición DERCAS (p. ej. PA02C.2) y da su equivalente en el gemelo de laboratorio."""
+    try:
+        p = dercas.parsear_posicion(codigo)
+    except ErrorPatio as e:
+        raise _error_400(e)
+    b = next((x for x in sistema.semilla()["deposito"]["bloques"] if x["codigo"] == p.bloque), None)
+    existe = bool(b) and p.fila <= b["filas"] and p.columna in b["columnas"] and p.nivel <= b["niveles_max"]
+    r = {"codigo": p.codigo, "bloque": p.bloque, "fila": p.fila, "columna": p.columna, "nivel": p.nivel, "ruma": p.ruma,
+         "ubicacion_laboratorio": dercas.a_ubicacion(p.codigo).model_dump(), "existe_en_deposito": existe}
+    if existe:
+        x, y, z = dercas.posicion_3d(b, p.fila, p.columna, p.nivel)
+        r.update({"uso_bloque": b["uso"], "coordenadas_m": {"x": round(x, 2), "y": round(y, 2), "z": round(z, 2)}})
+    return r
+
+
+# ---------------------------------------------------------------- Citas
+
+class SolicitudCita(BaseModel):
+    cita: dict = Field(..., examples=[{"clase": "EXTERNA", "tipo": "INGRESO", "ventana": "09:00", "transportista": "Trans Demo SAC",
+                                       "placa": "ABC-123", "contenedor": "CSQU3054383", "naviera": "NAN", "tipo_iso": "42G1"}])
+    contexto: dict | None = Field(None, description="Opcional: ventanas, cupo_por_ventana, citas y gemelo. Por defecto, la semilla.")
+
+
+@app.post("/api/v1/citas/validar", tags=["citas"])
+def citas_validar(s: SolicitudCita) -> dict:
+    """Valida una cita: datos obligatorios, ISO 6346, cupo de la ventana, duplicados y estado del contenedor en el gemelo."""
+    ctx = sistema.contexto_citas()
+    if s.contexto:
+        ctx = {**ctx, **s.contexto}
+    valida, errores = citas.validar(s.cita, ctx)
+    return {"valida": valida, "errores": errores}
+
+
+# ---------------------------------------------------------------- Plan de movimientos
+
+class SolicitudPlan(BaseModel):
+    parametros: dict | None = Field(None, description="Sobrescribe parámetros de la semilla: objetivo (servicio|costos|equilibrio), "
+                                    "eficiencia (A|B|C), servicio (E|F), capacidad_depot_pct, meta_ttt_min",
+                                    examples=[{"objetivo": "costos"}])
+    incluir_plan: bool = Field(False, description="Incluir la secuencia completa de movimientos de cada cita")
+
+
+@app.post("/api/v1/plan/comparar", tags=["plan"])
+def plan_comparar(s: SolicitudPlan) -> dict:
+    """Plan de movimientos tradicional vs. optimizado para las citas del día (DATOS_SINTETICOS)."""
+    sem = sistema.semilla()
+    par = {**sem["parametros"], **(s.parametros or {})}
+    t0 = time.perf_counter()
+    try:
+        tr, op = comparar_planes(sem["deposito"], sem["gemelo"]["contenedores"], sem["citas"]["citas"], par)
+    except (KeyError, TypeError, ValueError) as e:
+        raise _error_400(e)
+    r = {"origen_datos": "DATOS_SINTETICOS", "nota": "Estimación en simulación con datos sintéticos.", "parametros": par,
+         "tradicional": tr["kpi"], "optimizado": op["kpi"], "mejora_pct": sistema.mejoras(tr["kpi"], op["kpi"]),
+         "conflictos": citas.conflictos({c["id"]: c for c in sem["citas"]["citas"]}, op["plan"], par.get("meta_ttt_min") or 40),
+         "tiempo_calculo_ms": round((time.perf_counter() - t0) * 1000, 1)}
+    if s.incluir_plan:
+        r["plan"] = {"tradicional": tr["plan"], "optimizado": op["plan"]}
+    return r
+
+
+# ---------------------------------------------------------------- Percepción (simulada)
+
+@app.get("/api/v1/percepcion/turno", tags=["percepcion"])
+def percepcion_turno(lecturas: int = Query(0, ge=0, le=2000, description="Cuántas lecturas devolver (las últimas)")) -> dict:
+    """Resultado de la percepción «8 ojos» SIMULADA del turno: KPI, alertas y cámaras. No procesa imágenes."""
+    per = sistema.turno()["percepcion"]
+    return {"origen_datos": "DATOS_SINTETICOS", "nota": "Lecturas simuladas con un modelo probabilístico: no hay cámaras ni imágenes.",
+            "kpi": per["kpi"], "camaras": CAMARAS, "alertas": per["alertas"], "lecturas": per["lecturas"][-lecturas:] if lecturas else []}
+
+
+# ---------------------------------------------------------------- Trazabilidad
+
+@app.get("/api/v1/trazabilidad/turno", tags=["trazabilidad"])
+def trazabilidad_turno() -> dict:
+    """KPI de trazabilidad, sellos horarios, matriz de controles BASC e incidencias del turno simulado."""
+    tz = sistema.turno()["trazabilidad"]
+    return {"origen_datos": "DATOS_SINTETICOS", "kpi": tz["kpi"], "sellos": tz["sellos"], "basc": tz["basc"], "incidencias": tz["incidencias"]}
+
+
+@app.get("/api/v1/trazabilidad/contenedor/{codigo}", tags=["trazabilidad"])
+def trazabilidad_contenedor(codigo: str) -> dict:
+    """Historial encadenado de un contenedor en el turno simulado (quién lo tuvo, dónde estuvo, con qué evidencia)."""
+    try:
+        cid = formatear(parsear(codigo))
+    except ErrorISO6346 as e:
+        raise _error_400(e)
+    tz = sistema.turno()["trazabilidad"]
+    seqs = tz["por_contenedor"].get(cid)
+    if not seqs:
+        raise HTTPException(status_code=404, detail=f"El contenedor {cid} no tiene eventos en el turno simulado")
+    return {"contenedor": cid, "eventos": [tz["registro"][s - 1] for s in seqs]}
+
+
+class SolicitudCadena(BaseModel):
+    registro: list[dict] = Field(..., description="Eventos en orden, cada uno con seq, fecha, hora, tipo, actor, rol, canal, "
+                                 "detalle, evidencias, hash_prev y hash")
+
+
+@app.post("/api/v1/trazabilidad/verificar", tags=["trazabilidad"])
+def trazabilidad_verificar(s: SolicitudCadena) -> dict:
+    """Verifica en el servidor (hashlib) la integridad de una cadena de eventos generada en el navegador."""
+    t0 = time.perf_counter()
+    integra, alterado = trazabilidad.verificar(s.registro)
+    return {"integra": integra, "primer_evento_alterado": alterado, "eventos": len(s.registro),
+            "ultimo_hash": s.registro[-1].get("hash") if s.registro else None,
+            "tiempo_ms": round((time.perf_counter() - t0) * 1000, 1), "verificado_con": "Python hashlib (SHA-256)"}
+
+
+# ---------------------------------------------------------------- KPI
+
+@app.get("/api/v1/kpis/turno", tags=["kpis"])
+def kpis_turno() -> dict:
+    """Los 14 indicadores del turno simulado con semáforo, fórmula, detalle e histórico sintético."""
+    return {"origen_datos": "DATOS_SINTETICOS", "nota": "Estimación en simulación con datos sintéticos; el histórico es una serie de referencia.",
+            **sistema.turno()["kpis"]}
 
 
 # ---------------------------------------------------------------- Métricas

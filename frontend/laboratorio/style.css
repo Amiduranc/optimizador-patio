@@ -90,3 +90,7 @@ th { color: var(--tenue); font-weight: 500; }
 .barra-h { height: 18px; border-radius: 3px; }
 .barra-h.opt { background: var(--primario); } .barra-h.tra { background: #9fb3c8; }
 .mejora { font-size: 26px; font-weight: 700; color: var(--bajo); }
+
+/* enlace de regreso al sistema unificado */
+.sub a { color: #9fd0ff; text-decoration: none; font-weight: 600; }
+.sub a:hover { text-decoration: underline; }

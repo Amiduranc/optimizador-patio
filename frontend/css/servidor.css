@@ -1,0 +1,7 @@
+/* Módulo «Servidor y laboratorio» */
+.ph .tag.ds{color:var(--a);border-color:rgba(242,194,48,.45)}
+a.b{text-decoration:none;display:inline-block}
+.par{max-height:56vh;overflow:auto;margin-top:12px;border:1px solid var(--lin);border-radius:10px}
+.par th{position:sticky;top:0;background:var(--pan2)}
+.tb td.num,.tb th.num{text-align:right;font-variant-numeric:tabular-nums}
+iframe.lab{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid var(--lin);border-radius:12px;background:#fff}

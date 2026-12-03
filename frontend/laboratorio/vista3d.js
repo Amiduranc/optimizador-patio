@@ -1,6 +1,5 @@
-// Vista 3D del gemelo digital con Three.js (cargado por CDN). Req. 4.5-4.7.
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+// Vista 3D del gemelo digital con Three.js r147 (copia local en /js/vendor, sin CDN). Req. 4.5-4.7.
+const THREE = window.THREE, OrbitControls = THREE.OrbitControls;
 
 const App = window.AppPatio;
 window.__vista3dCargada = true;
@@ -36,8 +35,8 @@ function iniciar() {
   render.setSize(lienzo.clientWidth, lienzo.clientHeight);
   lienzo.appendChild(render.domElement);
 
-  escena.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
-  const sol = new THREE.DirectionalLight(0xffffff, 1.4);
+  escena.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.55));
+  const sol = new THREE.DirectionalLight(0xffffff, 0.45);
   sol.position.set(60, 120, 40);
   escena.add(sol);
 

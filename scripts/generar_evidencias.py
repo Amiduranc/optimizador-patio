@@ -1,6 +1,6 @@
 """Genera las evidencias TRL 3 y las registra en evidencias/metricas.csv.
 
-Uso:  python -m scripts.generar_evidencias [iso|ciclo|simulacion|todo]
+Uso:  python -m scripts.generar_evidencias [iso|ciclo|simulacion|sistema|todo]
 Todos los datos son DATOS_SINTETICOS.
 """
 from __future__ import annotations
@@ -233,6 +233,162 @@ def evidencia_simulacion() -> dict:
                                                 "mejora_remociones_vs_nivelada_pct")} for n in (100, 500)}
 
 
+def _hojas(x, ruta: str = "") -> dict:
+    """Aplana una estructura JSON en {ruta: valor escalar} para contar cifras comparadas."""
+    if isinstance(x, dict):
+        return {k2: v2 for k, v in x.items() for k2, v2 in _hojas(v, f"{ruta}.{k}").items()}
+    if isinstance(x, list):
+        return {k2: v2 for i, v in enumerate(x) for k2, v2 in _hojas(v, f"{ruta}[{i}]").items()}
+    return {ruta: x}
+
+
+def evidencia_sistema(corridas: int = 5, carpeta=None) -> dict:
+    """Turno del sistema integrado (plan → percepción → trazabilidad → KPI) y paridad Python ↔ JavaScript.
+
+    Escribe reporte_turno.md y resultados_turno.json en ``carpeta`` (por defecto, evidencias/).
+    """
+    import json
+    from pathlib import Path
+
+    from backend.app import VERSION, sistema, trazabilidad
+    from backend.app.motor_plan import PESOS, comparar
+    from tests.paridad import referencia
+
+    s = sistema.semilla()
+    dep = s["deposito"]
+    turnos = [sistema.calcular_turno() for _ in range(corridas)]
+    t = turnos[-1]
+    res = sistema.resumen_turno(t)
+    tr, op, mej = res["plan"]["tradicional"], res["plan"]["optimizado"], res["plan"]["mejora_pct"]
+    per, tz = res["percepcion"], res["trazabilidad"]
+    assert len({x["trazabilidad"]["registro"][-1]["hash"] for x in turnos}) == 1, "el turno no es reproducible"
+    assert trazabilidad.verificar(t["trazabilidad"]["registro"]) == (True, None)
+
+    # Paridad con los motores JavaScript de la interfaz (referencia generada con scripts/paridad_js.mjs).
+    ref = referencia()
+    pares = [(t["plan"]["tradicional"]["kpi"], ref["plan"]["tradicional"]["kpi"]),
+             (t["plan"]["optimizado"]["kpi"], ref["plan"]["optimizado"]["kpi"]),
+             (t["percepcion"]["kpi"], ref["percepcion"]["kpi"]),
+             (t["trazabilidad"]["kpi"], ref["trazabilidad"]["kpi"]),
+             ({"eventos": len(t["trazabilidad"]["registro"]), "ultimo_hash": tz["ultimo_hash"],
+               "lecturas": len(t["percepcion"]["lecturas"])},
+              {"eventos": ref["trazabilidad"]["n_eventos"], "ultimo_hash": ref["trazabilidad"]["ultimo_hash"],
+               "lecturas": ref["percepcion"]["n_lecturas"]}),
+             ({i["clave"]: i["valor"] for i in t["kpis"]["indicadores"]},
+              {i["clave"]: i["valor"] for i in ref["kpis"]["indicadores"]})]
+    comparadas = iguales = 0
+    for a, b in pares:
+        ha, hb = _hojas(a), _hojas(b)
+        comparadas += len(set(ha) | set(hb))
+        iguales += sum(1 for k in ha if k in hb and ha[k] == hb[k])
+    paridad_pct = round(100 * iguales / comparadas, 2)
+
+    # Sensibilidad al objetivo del planificador (solo cambia la política optimizada).
+    por_objetivo = {}
+    for objetivo in PESOS:
+        _, o = comparar(dep, s["gemelo"]["contenedores"], s["citas"]["citas"], {**s["parametros"], "objetivo": objetivo})
+        por_objetivo[objetivo] = o["kpi"]
+
+    n_cont, n_citas = len(s["gemelo"]["contenedores"]), len(s["citas"]["citas"])
+    cond = (f"DATOS_SINTETICOS; semilla_sistema.json; {dep['deposito']['codigo']} ({len(dep['bloques'])} bloques); "
+            f"{n_cont} contenedores; {n_citas} citas; objetivo={s['parametros']['objetivo']}; fecha simulada {res['fecha_simulada']}")
+    nota = "estimación en simulación con datos sintéticos"
+    filas: list[tuple[str, object, str]] = []
+    for k in ("remociones", "remociones_fondo", "movimientos", "metros", "horas_maquina", "ttt_prom", "cumplimiento_ttt"):
+        filas.append((f"sis_plan_{k}_tradicional", tr[k], nota))
+        filas.append((f"sis_plan_{k}_optimizado", op[k], nota))
+    for k, v in mej.items():
+        filas.append((f"sis_plan_mejora_{k}" + ("" if k.endswith("_puntos") else "_pct"), v, f"optimizado vs. tradicional; {nota}"))
+    for k in ("lecturas", "tasa_ocr", "pct_contenedores_verificados", "pct_rumas_verificadas", "alertas", "movimientos", "ciclo_prom_min"):
+        filas.append((f"sis_percepcion_{k}", per[k], f"lecturas simuladas, sin cámaras ni imágenes; {nota}"))
+    for k in ("eventos", "trazabilidad_completa_pct", "movimientos_con_evidencia_pct", "incidencias", "incidencias_abiertas",
+              "cierre_prom_min", "sellos"):
+        filas.append((f"sis_trazabilidad_{k}", tz[k], nota))
+    filas.append(("sis_trazabilidad_cadena_integra", int(tz["cadena_integra"]), f"SHA-256 encadenado; último hash {tz['ultimo_hash'][:16]}…; {nota}"))
+    for i in res["kpis"]:
+        filas.append((f"sis_kpi_{i['clave']}", i["valor"], f"{i['nombre']} [{i['unidad']}]; semáforo {i['semaforo']}; {nota}"))
+    filas.append(("sis_paridad_python_js_pct", paridad_pct, f"{iguales} de {comparadas} cifras idénticas entre los motores Python y JavaScript, "
+                                                             "incluida la huella SHA-256 del último evento"))
+    dur = {}
+    for fase in ("plan", "percepcion", "trazabilidad", "kpis", "total"):
+        dur[fase] = round(statistics.median(x["duracion_ms"][fase] for x in turnos), 1)
+        filas.append((f"sis_duracion_{fase}_ms_mediana", dur[fase], f"mediana de {corridas} corridas en el servidor (Python); CPU local"))
+    for objetivo, k in por_objetivo.items():
+        filas.append((f"sis_plan_remociones_objetivo_{objetivo}", k["remociones"], f"plan optimizado con objetivo={objetivo}; {nota}"))
+    for metrica, valor, n in filas:
+        registrar_metrica(metrica, valor, cond, n)
+
+    raiz = Path(carpeta) if carpeta else Path(__file__).resolve().parents[1] / "evidencias"
+    salida = {**res, "duracion_ms": dur, "paridad_python_js": {"cifras_comparadas": comparadas, "cifras_iguales": iguales, "pct": paridad_pct},
+              "plan_por_objetivo": por_objetivo, "condiciones": cond,
+              "alertas_por_tipo": _conteo(a["tipo"] for a in t["percepcion"]["alertas"]),
+              "incidencias_por_estado": _conteo(i["estado"] for i in t["trazabilidad"]["incidencias"]),
+              "eventos_por_tipo": _conteo(e["tipo"] for e in t["trazabilidad"]["registro"]),
+              "controles_basc": [{k: c[k] for k in ("control", "estado")} for c in t["trazabilidad"]["basc"]]}
+    (raiz / "resultados_turno.json").write_text(json.dumps(salida, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    def f(v):
+        return f"{v:,.2f}".rstrip("0").rstrip(".").replace(",", " ") if isinstance(v, float) else f"{v:,}".replace(",", " ") if isinstance(v, int) else str(v)
+
+    L = ["# Reporte del turno simulado — sistema integrado\n",
+         "> **DATOS_SINTETICOS.** Todas las cifras son una *estimación en simulación con datos sintéticos*: un depósito ficticio, "
+         "un día de citas inventado y lecturas de percepción generadas por un modelo probabilístico. No hay mediciones de campo, "
+         "cámaras ni imágenes.\n",
+         f"- Versión {VERSION} · fecha simulada {res['fecha_simulada']} · generado con `python -m scripts.generar_evidencias sistema`.",
+         f"- Escenario: {dep['deposito']['nombre']} ({dep['deposito']['codigo']}), {len(dep['bloques'])} bloques, {n_cont} contenedores en el "
+         f"gemelo, {n_citas} citas, objetivo del planificador «{s['parametros']['objetivo']}», meta TTT {s['parametros']['meta_ttt_min']} min.",
+         "- Cadena de cálculo: plan de movimientos → percepción simulada «8 ojos» → registro encadenado → indicadores.\n",
+         "## 1. Plan de movimientos: tradicional vs. optimizado\n",
+         "| Indicador | Tradicional | Optimizado | Mejora |", "|---|---:|---:|---:|"]
+    nombres = {"remociones": "Remociones (movimientos improductivos)", "remociones_fondo": "Remociones de fondo", "movimientos": "Movimientos totales",
+               "metros": "Metros recorridos", "horas_maquina": "Horas-máquina", "ttt_prom": "TTT promedio (min)"}
+    for k, n in nombres.items():
+        L.append(f"| {n} | {f(tr[k])} | {f(op[k])} | {f(mej[k])} % |")
+    L.append(f"| Citas dentro de la meta TTT (%) | {f(tr['cumplimiento_ttt'])} | {f(op['cumplimiento_ttt'])} | +{f(mej['cumplimiento_ttt_puntos'])} puntos |")
+    L.append(f"| Fin del turno | {tr['fin_turno']} | {op['fin_turno']} | — |\n")
+    L.append("Remociones del plan optimizado según el objetivo elegido: "
+             + "; ".join(f"«{o}» {k['remociones']} (TTT {f(k['ttt_prom'])} min)" for o, k in por_objetivo.items()) + ".\n")
+    L += ["## 2. Percepción simulada «8 ojos»\n",
+          f"- {f(per['lecturas'])} lecturas de código aceptadas de {f(per['intentos_ocr'])} intentos ({f(per['tasa_ocr'])} %).",
+          f"- Contenedores verificados: {f(per['contenedores_verificados'])} de {f(per['contenedores_en_patio'])} ({f(per['pct_contenedores_verificados'])} %); "
+          f"rumas verificadas: {f(per['rumas_verificadas'])} de {f(per['rumas_con_contenedores'])} ({f(per['pct_rumas_verificadas'])} %).",
+          f"- {f(per['movimientos'])} movimientos ejecutados ({per['productivos']} productivos, {per['improductivos']} improductivos); "
+          f"ciclo promedio {f(per['ciclo_prom_min'])} min.",
+          f"- {per['alertas']} alertas: " + ", ".join(f"{k} {v}" for k, v in salida["alertas_por_tipo"].items()) + ".",
+          "- Las alertas FACE_ID y FATIGA son eventos de guion del escenario: el prototipo no captura ni procesa imágenes, rostros "
+          "ni datos biométricos (ver `cumplimiento_ley_29733.md`).\n",
+          "## 3. Trazabilidad\n",
+          f"- {f(tz['eventos'])} eventos encadenados con SHA-256 y {tz['sellos']} sellos horarios; cadena íntegra; último hash `{tz['ultimo_hash']}`.",
+          f"- Trazabilidad completa (ingreso, ubicación y salida registrados): {f(tz['trazabilidad_completa_pct'])} % de los "
+          f"{tz['contenedores_movidos']} contenedores movidos. El modelo adjunta identificadores de evidencia a todos los movimientos "
+          "(100 % por construcción); son referencias simuladas, no fotografías.",
+          f"- {tz['incidencias']} incidencias: " + ", ".join(f"{k} {v}" for k, v in salida["incidencias_por_estado"].items())
+          + f"; cierre promedio {f(tz['cierre_prom_min'])} min.",
+          "- Matriz de controles (referencia BASC): " + ", ".join(f"{v} «{k}»" for k, v in _conteo(c["estado"] for c in t["trazabilidad"]["basc"]).items()) + ".\n",
+          "## 4. Indicadores (14)\n", "| Indicador | Valor | Unidad | Semáforo |", "|---|---:|---|---|"]
+    for i in res["kpis"]:
+        L.append(f"| {i['nombre']} | {f(i['valor'])} | {i['unidad']} | {i['semaforo']} |")
+    L += ["", "Las metas de los semáforos y las tarifas del costo por movimiento son valores supuestos de demostración, "
+              "configurables en el módulo Maestros. La serie histórica de 30 días que muestra la interfaz es sintética.\n",
+          "## 5. Paridad y tiempos de cálculo\n",
+          f"- Paridad Python ↔ JavaScript: **{iguales} de {comparadas} cifras idénticas** ({f(paridad_pct)} %), incluida la huella SHA-256 del último "
+          "evento. La referencia JavaScript se regenera con `node scripts/paridad_js.mjs` y la comprueban las pruebas `test_paridad_con_javascript`.",
+          f"- Tiempo de cálculo en el servidor (mediana de {corridas} corridas, CPU local): plan {f(dur['plan'])} ms, percepción {f(dur['percepcion'])} ms, "
+          f"trazabilidad {f(dur['trazabilidad'])} ms, indicadores {f(dur['kpis'])} ms; total {f(dur['total'])} ms.",
+          "- El detalle está en `evidencias/resultados_turno.json` y las métricas en `evidencias/metricas.csv` (prefijo `sis_`)."]
+    (raiz / "reporte_turno.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+    return {"mejora_remociones_pct": mej["remociones"], "eventos": tz["eventos"], "cadena_integra": tz["cadena_integra"],
+            "paridad": f"{iguales}/{comparadas}", "duracion_total_ms": dur["total"], "metricas_registradas": len(filas)}
+
+
+def _conteo(valores) -> dict:
+    """Frecuencias ordenadas de mayor a menor."""
+    c: dict[str, int] = {}
+    for v in valores:
+        c[v] = c.get(v, 0) + 1
+    return dict(sorted(c.items(), key=lambda kv: -kv[1]))
+
+
 if __name__ == "__main__":
     que = sys.argv[1] if len(sys.argv) > 1 else "todo"
     if que in ("iso", "todo"):
@@ -241,3 +397,5 @@ if __name__ == "__main__":
         print("Ciclo Tomar-Dejar:", evidencia_ciclo())
     if que in ("simulacion", "todo"):
         print("Simulación:", evidencia_simulacion())
+    if que in ("sistema", "todo"):
+        print("Sistema integrado:", evidencia_sistema())

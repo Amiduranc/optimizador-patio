@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Optimizador de Patio - Laboratorio del gemelo (TRL 3)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Optimizador de Patio <span class="trl">TRL 3</span></h1>
+    <p class="sub"><a href="/" target="_top">← Sistema</a> · Laboratorio del gemelo digital · PROCIENCIA E041-2027-02 · UNDC ·
+      <strong class="sintetico">DATOS_SINTETICOS</strong></p>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span id="kpi-ocupacion">–</span><label>Ocupación</label></div>
+    <div class="kpi"><span id="kpi-alto">–</span><label>Riesgo alto</label></div>
+    <div class="kpi"><span id="kpi-grua">–</span><label>En grúa</label></div>
+    <div class="kpi"><span id="kpi-act">–</span><label>Actualizado</label></div>
+  </div>
+</header>
+
+<nav class="barra">
+  <div class="pestanas">
+    <button class="pestana activa" data-vista="2d">Vista 2D</button>
+    <button class="pestana" data-vista="3d">Vista 3D</button>
+    <button class="pestana" data-vista="comparacion">Optimizador vs. tradicional</button>
+  </div>
+  <div class="filtros">
+    <label>Bloque <select id="f-bloque"></select></label>
+    <label>Bahía <select id="f-bahia"></select></label>
+    <label>Fila <select id="f-fila"></select></label>
+    <label>Nivel <select id="f-nivel"></select></label>
+  </div>
+  <div class="leyenda">
+    <span><i class="r-bajo"></i>0 encima</span>
+    <span><i class="r-medio"></i>1-2 encima</span>
+    <span><i class="r-alto"></i>&gt;2 encima (riesgo de remociones)</span>
+  </div>
+</nav>
+
+<main>
+  <section id="vista-2d" class="vista activa"></section>
+  <section id="vista-3d" class="vista"><div id="lienzo-3d"></div>
+    <p class="ayuda">Arrastre para rotar · rueda para acercar · clic en un contenedor para ver su pila.</p></section>
+  <section id="vista-comparacion" class="vista"><div id="comparacion"></div></section>
+
+  <aside>
+    <div class="tarjeta">
+      <h2>Pila seleccionada</h2>
+      <div id="detalle-pila" class="tenue">Haga clic en una pila (2D) o en un contenedor (3D).</div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Ciclo Tomar–Dejar</h2>
+      <div class="fila-form">
+        <label>Operador (ID) <input id="operador" type="number" min="1" value="1"></label>
+      </div>
+      <div class="fila-form ubic">
+        <label>Bloque <input id="u-bloque" value="A" maxlength="3"></label>
+        <label>Bahía <input id="u-bahia" type="number" min="1" value="1"></label>
+        <label>Fila <input id="u-fila" type="number" min="1" value="1"></label>
+        <label>Nivel <input id="u-nivel" type="number" min="1" value="1"></label>
+      </div>
+      <div class="botones">
+        <button id="btn-tomar">Tomar</button>
+        <button id="btn-dejar">Dejar</button>
+        <button id="btn-sugerir" class="secundario">Sugerir ubicación</button>
+      </div>
+      <div id="msg-grua" class="mensaje"></div>
+      <h3>En grúa</h3>
+      <ul id="lista-grua" class="lista"></ul>
+      <h3>Últimos eventos</h3>
+      <ul id="lista-eventos" class="lista"></ul>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Gate (entrada / salida)</h2>
+      <div class="fila-form">
+        <label>Código ISO 6346 <input id="g-codigo" placeholder="CSQU3054383"></label>
+        <label>Sale en (días) <input id="g-dias" type="number" min="0.1" step="0.5" value="5"></label>
+        <label>Gate (ID) <input id="g-operador" type="number" min="1" value="1"></label>
+      </div>
+      <div class="botones">
+        <button id="btn-entrada">Registrar entrada</button>
+        <button id="btn-salida" class="secundario">Registrar salida</button>
+      </div>
+      <div id="msg-gate" class="mensaje"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Validar código ISO 6346</h2>
+      <div class="fila-form">
+        <input id="iso-codigo" placeholder="CSQU 305438 3">
+        <button id="btn-iso">Validar</button>
+      </div>
+      <div class="fila-form">
+        <input id="iso-imagen" type="file" accept="image/*">
+        <button id="btn-ocr" class="secundario">Leer imagen</button>
+      </div>
+      <div id="msg-iso" class="mensaje"></div>
+    </div>
+
+    <div class="tarjeta pie">
+      <a href="/docs" target="_blank">API (OpenAPI /docs)</a> ·
+      <a href="/api/v1/gemelo/exportar">Exportar estado JSON</a> ·
+      <a href="#" id="btn-reiniciar">Reiniciar demo</a>
+    </div>
+  </aside>
+</main>
+
+<script src="app.js"></script>
+<!-- Three.js r147 local (el mismo que usa el sistema): la vista 3D funciona sin Internet -->
+<script src="../js/vendor/three.min.js"></script>
+<script src="../js/vendor/OrbitControls.js"></script>
+<script type="module" src="vista3d.js"></script>
+</body>
+</html>
