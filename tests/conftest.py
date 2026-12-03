@@ -8,3 +8,17 @@ def metricas_temporales(tmp_path, monkeypatch):
     ruta = tmp_path / "metricas_prueba.csv"
     monkeypatch.setenv("METRICAS_CSV", str(ruta))
     return ruta
+
+
+@pytest.fixture(scope="session")
+def semilla():
+    """Semilla DATOS_SINTETICOS del sistema (no modificar)."""
+    from backend.app import sistema
+    return sistema.semilla()
+
+
+@pytest.fixture(scope="session")
+def turno():
+    """Turno completo calculado una sola vez por sesión de pruebas: plan, percepción, trazabilidad y KPI."""
+    from backend.app import sistema
+    return sistema.calcular_turno()
