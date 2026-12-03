@@ -4,6 +4,8 @@
 
 El Optimizador de Patio TRL 3 es un prototipo de gemelo digital con inteligencia artificial para operaciones en patios de contenedores. El sistema demuestra la viabilidad técnica de automatizar la lectura de códigos ISO 6346, registrar operaciones de grúa sin digitación manual, mantener un gemelo digital en tiempo real, y optimizar ubicaciones de contenedores para minimizar remociones futuras.
 
+> **Versión 0.2.0 (2026-12-03).** Este documento describe el diseño original del laboratorio del gemelo (requisitos 1 a 12). El diseño del sistema integrado que se fusionó en la versión 0.2.0 (requisitos 13 a 20) está en la sección [Reingeniería 0.2.0: sistema integrado](#reingeniería-020-sistema-integrado), al final. Donde las dos partes difieran, vale esa sección: por ejemplo, la interfaz del laboratorio se sirve ahora en `/laboratorio/` y Three.js se carga de una copia local, no de una CDN.
+
 ### Objetivos del Diseño
 
 1. **Automatización de Captura**: Eliminar errores de digitación mediante lectura automática de códigos ISO 6346
@@ -1670,6 +1672,171 @@ target-version = ['py310']
 line-length = 100
 select = ["E", "F", "W", "I", "N"]
 ```
+
+## Reingeniería 0.2.0: sistema integrado
+
+### Punto de partida
+
+Antes de la versión 0.2.0 había dos prototipos sin relación entre sí:
+
+| | Laboratorio del gemelo (0.1.0) | Prototipo funcional del sistema |
+|---|---|---|
+| Forma | Servicio FastAPI con interfaz propia | Un archivo HTML de 1,58 MB, sin servidor |
+| Alcance | ISO 6346, ciclo Tomar–Dejar, gemelo, optimizador de ubicación, Gate, métricas | 15 módulos por rol, citas, plan de movimientos, percepción simulada, trazabilidad, 14 indicadores |
+| Modelo de patio | Bloque–bahía–fila–nivel | Layout del depósito de demostración, posiciones `PA02C.2` |
+| Cálculo | Python | JavaScript, en el navegador |
+| Evidencia | `metricas.csv`, pruebas con pytest | Ninguna verificable fuera del navegador |
+
+### Decisiones
+
+1. **Un solo servicio.** FastAPI sirve el sistema en `/` y el laboratorio en `/laboratorio/`. No hay segundo proceso ni paso de compilación de la interfaz.
+2. **Extender, no reemplazar.** Los módulos de `backend/app/` de la versión 0.1.0 no se renombran ni se eliminan. Los motores nuevos son módulos hermanos en la misma carpeta; no se crea una estructura paralela.
+3. **Motores en dos lenguajes con paridad exacta.** La interfaz necesita los motores en JavaScript para simular el turno sin esperar al servidor. La evidencia TRL 3 necesita que el cálculo sea verificable con pytest. En lugar de elegir, se tienen los dos y se exige que den el mismo resultado.
+4. **La semilla es del backend.** Sale del HTML y pasa a `backend/datos/semilla_sistema.json`. La interfaz la recibe como script (`/api/v1/sistema/semilla.js`).
+5. **Los dos modelos de patio conviven.** Unificarlos obligaría a reescribir el laboratorio o el plan, y no cabe en el plazo. Se añade un puente de nomenclatura y se difiere la unificación a TRL 4.
+6. **Sin dependencias nuevas.** `requirements.txt` y `render.yaml` no cambian. Node se usa solo en el equipo de desarrollo, para regenerar la referencia de paridad.
+
+### Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph Navegador
+        UI["Interfaz del sistema<br/>js/sistema · js/modulos"]
+        MJS["Motores JavaScript<br/>js/motores"]
+        LS[("localStorage<br/>estado del turno")]
+        LAB["Interfaz del laboratorio<br/>/laboratorio/"]
+    end
+    subgraph Servidor["Servidor FastAPI (backend/app)"]
+        API["api.py"]
+        SIS["sistema.py<br/>semilla · turno · respaldo"]
+        MPY["Motores Python<br/>dercas · citas · motor_plan<br/>percepcion · trazabilidad · kpis"]
+        V1["Laboratorio 0.1.0<br/>iso6346 · patio · eventos<br/>optimizador · simulador · gate"]
+        MET["metricas.py"]
+    end
+    SEM[("semilla_sistema.json")]
+    CSV[("evidencias/metricas.csv")]
+    UI --> MJS
+    UI <--> LS
+    UI -- "semilla.js, turno, verificar, respaldo" --> API
+    LAB -- "gemelo, grúa, gate" --> API
+    API --> SIS --> MPY
+    API --> V1
+    SIS --> SEM
+    V1 --> MET --> CSV
+```
+
+### Estructura de archivos
+
+| Ruta | Contenido |
+|---|---|
+| `backend/app/utiles.py` | Azar determinista, redondeo y formato equivalentes a los de JavaScript |
+| `backend/app/dercas.py` | Nomenclatura, geometría del layout (`Trazado`) y puente con el laboratorio |
+| `backend/app/citas.py` | Validación de citas y conflictos con el plan |
+| `backend/app/motor_plan.py` | Plan de movimientos: `PatioPlan`, `Motor`, `comparar` |
+| `backend/app/percepcion.py` | Percepción simulada |
+| `backend/app/trazabilidad.py` | Registro encadenado, incidencias, sellos y matriz de controles |
+| `backend/app/kpis.py` | 14 indicadores |
+| `backend/app/sistema.py` | Semilla, turno completo y respaldo |
+| `backend/datos/semilla_sistema.json` | Semilla (DATOS_SINTETICOS) |
+| `frontend/index.html` | Página del sistema; carga los scripts en orden |
+| `frontend/js/motores/` | Motores JavaScript y escritor de hojas de cálculo |
+| `frontend/js/sistema/` | Núcleo (módulos, roles), estado, ingreso, operación en vivo e interfaz base |
+| `frontend/js/modulos/` | Pantallas: operación, planificación, control, administración y servidor |
+| `frontend/js/vendor/` | Three.js r147 y OrbitControls |
+| `frontend/laboratorio/` | Interfaz de la versión 0.1.0 |
+| `scripts/paridad_js.mjs` | Genera la referencia JavaScript |
+| `tests/datos/paridad_js.json` | Referencia JavaScript |
+
+### Cadena de cálculo del turno
+
+`sistema.calcular_turno()` ejecuta cuatro pasos sobre la semilla. Cada uno recibe la salida del anterior.
+
+1. **Plan** (`motor_plan.comparar`). Simula el día con la política tradicional y con la optimizada. La optimizada puntúa cada destino posible con un peso por remoción y un peso por metro recorrido; los pesos dependen del objetivo (servicio, costos o equilibrio). Devuelve el plan y sus indicadores.
+2. **Percepción** (`percepcion.Motor.simular`). Recorre el plan optimizado sobre el patio *físico* de la semilla, que difiere del gemelo en casos sembrados a propósito. Decide cada lectura con el azar determinista y emite alertas cuando lo visto no coincide con el gemelo.
+3. **Trazabilidad** (`trazabilidad.Motor.construir`). Convierte citas, movimientos, lecturas y alertas en eventos; los ordena por hora y los encadena. Abre y cierra incidencias y calcula la matriz de controles.
+4. **Indicadores** (`kpis.Indicadores.calcular`). Calcula los 14 indicadores y su semáforo.
+
+El turno base se calcula una vez y queda en memoria (`sistema.turno()`); tarda alrededor de 0,65 s.
+
+### Registro encadenado
+
+Cada evento tiene 17 campos. El hash de un evento es el SHA-256 de un texto canónico formado por su número de secuencia, el hash del evento anterior y sus campos firmados, en orden fijo. El primer evento usa un valor de génesis.
+
+`verificar(registro)` recorre la lista, recalcula cada hash y devuelve si la cadena es íntegra y, si no, el número del primer evento que no coincide. Cambiar un campo firmado o quitar un evento rompe la cadena en ese punto.
+
+El formato canónico es el mismo en los dos lenguajes. Por eso `POST /api/v1/trazabilidad/verificar` puede comprobar en el servidor una cadena que se generó en el navegador durante la operación en vivo.
+
+Es una cadena de hashes sin firma ni tercero de confianza: detecta alteraciones parciales, pero quien controle el registro completo puede recalcularlo entero. Anclar los sellos horarios fuera del sistema queda para TRL 4.
+
+### Paridad Python–JavaScript
+
+Para que los dos lenguajes den exactamente lo mismo se fijaron estas reglas:
+
+| Asunto | Regla |
+|---|---|
+| Azar | `azar(clave)`: hash FNV-1a de la clave más una mezcla de 32 bits. No se usa `random` ni `Math.random` |
+| Redondeo | `redondear(x, n)` = piso(x·10ⁿ + 0,5) / 10ⁿ, como `Math.round`. `a_fijo` reproduce `toFixed` |
+| Sumas | Mismo orden de suma en coma flotante; no se usa `math.fsum` |
+| Ordenamientos | Estables y con las mismas claves |
+| Texto | Mismos literales, incluido el texto de los valores nulos en los mensajes |
+
+Flujo de trabajo: se cambia el motor en los dos lenguajes, se ejecuta `node scripts/paridad_js.mjs` y luego `pytest`. Si solo se cambia uno, las pruebas `test_paridad_con_javascript` fallan.
+
+### Puente entre los dos modelos de patio
+
+| Sistema integrado | Laboratorio |
+|---|---|
+| Bloque (`PA`) | `bloque` |
+| Fila (`02`) | `bahia` |
+| Columna (`C` = tercera) | `fila` |
+| Nivel (`.2`) | `nivel` |
+
+`dercas.a_ubicacion` y `dercas.desde_ubicacion` hacen la conversión. Es solo de nomenclatura: los inventarios de los dos modelos son independientes.
+
+### Endpoints nuevos
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| GET | `/api/v1/sistema/semilla` | Semilla en JSON |
+| GET | `/api/v1/sistema/semilla.js` | Semilla como script (`window.SEMILLA_SISTEMA`) |
+| GET | `/api/v1/sistema/turno` | Resumen del turno, mejoras y tiempos de cálculo |
+| POST / GET | `/api/v1/sistema/respaldo` | Guarda o devuelve el estado de la interfaz con checksum; límite de 8 MB, en memoria |
+| GET | `/api/v1/dercas/{codigo}` | Posición descompuesta, coordenadas y ubicación del laboratorio; 400 si el formato es inválido |
+| POST | `/api/v1/citas/validar` | `{valida, errores}` |
+| POST | `/api/v1/plan/comparar` | Indicadores de las dos políticas; el plan completo es opcional |
+| GET | `/api/v1/percepcion/turno` | Indicadores, alertas y una muestra de lecturas |
+| GET | `/api/v1/trazabilidad/turno` | Indicadores, incidencias, sellos y matriz de controles |
+| GET | `/api/v1/trazabilidad/contenedor/{codigo}` | Historia de un contenedor; 400 o 404 |
+| POST | `/api/v1/trazabilidad/verificar` | `{integra, eventos, primer_evento_alterado, ultimo_hash}` |
+| GET | `/api/v1/kpis/turno` | 14 indicadores |
+
+### Interfaz
+
+- **Núcleo** (`nucleo.js`): lista de módulos, roles y permisos por nivel (ver, editar, aprobar).
+- **Estado** (`estado.js`): un objeto `ST` guardado en `localStorage`. `migrar()` añade el módulo "Servidor y laboratorio" a estados guardados por versiones anteriores.
+- **Operación en vivo** (`operacion.js`): avanza el reloj y ejecuta el plan paso a paso; genera eventos encadenados con la misma función que el motor de trazabilidad.
+- **Módulo "Servidor y laboratorio"** (`modulos/servidor.js`): compara 49 cifras del turno calculado en el servidor con el calculado en el navegador, verifica la cadena en el servidor, guarda y restaura el respaldo, incrusta el laboratorio y muestra `metricas.csv`.
+
+### Propiedades de corrección nuevas
+
+Continúan la numeración de las propiedades 1 a 17.
+
+| # | Propiedad | Prueba |
+|---|---|---|
+| 18 | Round-trip de la posición: parsear y formatear devuelve la cadena original | `tests/test_dercas.py` (hypothesis) |
+| 19 | Round-trip del puente: de posición a ubicación del laboratorio y de vuelta | `tests/test_dercas.py` (hypothesis) |
+| 20 | Cualquier cambio en un campo firmado de un evento se detecta exactamente en ese evento | `tests/test_trazabilidad.py` (hypothesis) |
+| 21 | Los motores Python y JavaScript dan el mismo resultado sobre la semilla | `test_paridad_con_javascript` en cinco archivos |
+| 22 | El turno es reproducible: dos corridas dan el mismo hash final | `tests/test_sistema.py` |
+| 23 | Sin discrepancias entre patio físico y gemelo no hay alertas de inventario | `tests/test_percepcion.py` |
+
+### Límites conocidos
+
+- El ingreso se comprueba en el navegador y la API no pide credenciales.
+- El respaldo vive en la memoria del servidor.
+- El plan se evaluó con un solo escenario sembrado.
+- El sistema integrado guarda placas y nombres ficticios completos (criterios 9.3, 9.5 y 9.6, diferidos a TRL 4).
+- "Face ID" y fatiga son eventos de guion rotulados como simulados.
 
 ## Conclusion
 

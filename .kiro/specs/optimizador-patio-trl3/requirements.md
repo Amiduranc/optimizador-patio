@@ -12,6 +12,12 @@ El prototipo integra cuatro componentes principales:
 
 El sistema opera sobre la infraestructura existente en backend/app (FastAPI) y tests/.
 
+### Ampliación de la versión 0.2.0 (2026-12-03)
+
+La versión 0.2.0 fusiona este prototipo con el prototipo funcional "Optimizador de Patio · Sistema" (un archivo HTML que corría solo en el navegador). Los requisitos 1 a 12 no cambian y los atiende el **laboratorio del gemelo** (`/laboratorio/`). Los requisitos 13 a 20 describen el **sistema integrado** (`/`): interfaz por roles, citas, plan de movimientos, percepción simulada, trazabilidad e indicadores.
+
+El sistema integrado sigue siendo TRL 3: usa solo DATOS_SINTETICOS, no tiene cámaras ni mediciones de campo, y su ingreso de usuarios es de demostración.
+
 ## Glossary
 
 - **Sistema_Lectura_ISO**: Componente que captura y valida códigos ISO 6346 desde imágenes de contenedores
@@ -32,6 +38,18 @@ El sistema opera sobre la infraestructura existente en backend/app (FastAPI) y t
 - **Estrategia_Tradicional**: Método convencional de asignación de ubicaciones sin optimización algorítmica
 - **Metrica**: Medición cuantitativa del desempeño del sistema registrada con fecha, versión y condiciones
 - **TRL_3**: Technology Readiness Level 3 - prueba de concepto analítica y experimental
+- **Sistema_Integrado**: Interfaz por roles y motores de cálculo incorporados en la versión 0.2.0
+- **Laboratorio**: Interfaz y API de la versión 0.1.0 (requisitos 1 a 12), disponible en /laboratorio/
+- **Semilla**: Archivo backend/datos/semilla_sistema.json con el depósito de demostración, sus contenedores, citas y escenario; todo DATOS_SINTETICOS
+- **Posicion_Dercas**: Identificador de una posición con el formato BLOQUE+FILA+COLUMNA.NIVEL, por ejemplo PA02C.2
+- **Ruma**: Pila de contenedores identificada por bloque, fila y columna (PA02C)
+- **Cita**: Reserva de una ventana horaria para que un camión ingrese o retire un contenedor
+- **TTT**: Truck Turnaround Time, minutos entre la llegada del camión y su salida
+- **Remocion_De_Fondo**: Remoción de un contenedor que está delante, en la misma calle, del que se quiere tomar
+- **Motor_Plan**: Componente que genera el plan de movimientos del turno con una política tradicional y una optimizada
+- **Percepcion_Simulada**: Modelo probabilístico que imita las lecturas de ocho cámaras de la grúa ("8 ojos"); no usa cámaras ni imágenes
+- **Registro_Encadenado**: Lista de eventos en la que cada uno incluye el hash SHA-256 del anterior
+- **Paridad**: Igualdad exacta de resultados entre los motores en Python y en JavaScript sobre la misma Semilla
 
 ## Requirements
 
@@ -200,6 +218,115 @@ El sistema opera sobre la infraestructura existente en backend/app (FastAPI) y t
 
 ---
 
+### Requisito 13: Sistema Integrado con Interfaz por Roles
+
+**User Story:** Como Jefe_Operaciones, quiero una sola aplicación web en la que cada persona vea los módulos de su rol, para operar el depósito sin cambiar de herramienta.
+
+#### Criterios de Aceptación
+
+1. THE Sistema_Integrado SHALL servirse en la ruta "/" del mismo servicio FastAPI, y el Laboratorio en "/laboratorio/"
+2. THE Sistema_Integrado SHALL ofrecer los módulos: torre de control, inventario y gemelo, equipos y grúeros, gate, terminal de cabina, citas, plan de movimientos, portal del transportista, incidencias, trazabilidad, reportes y KPI, depósito y layout, maestros, usuarios y accesos, auditoría, y servidor y laboratorio
+3. WHEN un usuario ingresa, THE Sistema_Integrado SHALL mostrar únicamente los módulos permitidos para su rol, con nivel ver, editar o aprobar
+4. THE Sistema_Integrado SHALL incluir ocho roles: administrador, gerente, jefe de patio, planner, checker de gate, grúero, supervisor SSOMA y transportista
+5. THE Sistema_Integrado SHALL simular un turno con un reloj que el usuario puede avanzar, pausar o acelerar
+6. THE Sistema_Integrado SHALL funcionar sin descargar recursos de servidores externos
+7. THE Sistema_Integrado SHALL mostrar la marca "DATOS_SINTETICOS" en la pantalla de ingreso y en el menú
+8. WHERE el prototipo es TRL 3, THE Sistema_Integrado SHALL usar un ingreso de demostración comprobado en el navegador; la autenticación en el servidor queda diferida a TRL 4
+
+### Requisito 14: Nomenclatura y Layout del Depósito
+
+**User Story:** Como Planner_Patio, quiero identificar cada posición con la nomenclatura del depósito, para que el plan y el patio hablen el mismo idioma.
+
+#### Criterios de Aceptación
+
+1. THE Sistema SHALL parsear y formatear una Posicion_Dercas con el formato BLOQUE+FILA+COLUMNA.NIVEL
+2. FOR ALL Posicion_Dercas válidas, parsear y luego formatear SHALL producir la cadena original (propiedad round-trip)
+3. IF la cadena no cumple el formato, THEN THE Sistema SHALL rechazarla con un mensaje descriptivo
+4. THE Sistema SHALL calcular, a partir de la Semilla, las coordenadas en metros de cada Ruma, su calle de acceso y la distancia de recorrido entre dos puntos
+5. THE Sistema SHALL traducir una Posicion_Dercas a la Ubicacion del Laboratorio (bloque, bahía, fila, nivel) y viceversa
+
+### Requisito 15: Gestión de Citas
+
+**User Story:** Como Planner_Patio, quiero validar las citas de los transportistas, para no aceptar ingresos o retiros que el depósito no pueda atender.
+
+#### Criterios de Aceptación
+
+1. WHEN se registra una Cita, THE Sistema SHALL verificar que tenga los datos obligatorios y que el número de contenedor cumpla ISO 6346
+2. IF la ventana horaria no existe o ya alcanzó su cupo, THEN THE Sistema SHALL rechazar la Cita
+3. IF ya existe una Cita activa para la misma placa y el mismo contenedor en la ventana, THEN THE Sistema SHALL rechazarla
+4. WHEN la Cita es de retiro, THE Sistema SHALL verificar que el contenedor esté en el gemelo y habilitado para la operación
+5. WHEN la Cita es de ingreso, THE Sistema SHALL verificar que el contenedor no figure ya dentro del patio
+6. THE Sistema SHALL devolver la lista completa de errores de una Cita, no solo el primero
+7. THE Sistema SHALL detectar las citas cuyo TTT planificado supera la meta configurada
+
+### Requisito 16: Plan de Movimientos
+
+**User Story:** Como Planner_Patio, quiero un plan de movimientos del turno que reduzca las remociones, para atender más camiones con las mismas grúas.
+
+#### Criterios de Aceptación
+
+1. THE Motor_Plan SHALL generar el plan del turno con una política tradicional y con una política optimizada sobre las mismas citas y el mismo inventario
+2. THE Motor_Plan SHALL respetar la altura máxima de cada bloque y de cada equipo, y no dejar contenedores flotantes
+3. THE Motor_Plan SHALL contar por separado las remociones y las Remocion_De_Fondo
+4. THE Motor_Plan SHALL reportar por política: remociones, movimientos, metros recorridos, horas-máquina, TTT promedio, porcentaje de citas dentro de la meta de TTT y hora de fin del turno
+5. THE Motor_Plan SHALL aceptar como parámetro el objetivo del planificador: servicio, costos o equilibrio
+6. THE Motor_Plan SHALL ser determinista: la misma Semilla y los mismos parámetros producen el mismo plan
+7. THE Sistema SHALL registrar la comparación en evidencias/metricas.csv con la nota "estimación en simulación con datos sintéticos"
+
+### Requisito 17: Percepción Simulada
+
+**User Story:** Como Jefe_Operaciones, quiero ver qué detectaría un sistema de cámaras en la grúa, para evaluar su utilidad antes de invertir en equipos.
+
+#### Criterios de Aceptación
+
+1. THE Percepcion_Simulada SHALL generar lecturas de código con un modelo probabilístico determinista, sin usar cámaras, imágenes ni video
+2. WHEN el patio físico de la Semilla difiere del gemelo, THE Percepcion_Simulada SHALL emitir alertas de contenedor faltante, no registrado o en ubicación distinta
+3. THE Percepcion_Simulada SHALL reportar lecturas, tasa de lectura, contenedores y rumas verificados, alertas y ciclo promedio
+4. IF el patio físico es idéntico al gemelo, THEN THE Percepcion_Simulada SHALL no emitir alertas de inventario
+5. THE Sistema SHALL rotular como simulados los eventos de verificación del operador ("Face ID") y de fatiga, y SHALL no captar ni procesar imágenes de personas ni datos biométricos
+6. WHERE se requiera percepción con cámaras reales, la funcionalidad queda diferida a TRL 4
+
+### Requisito 18: Trazabilidad con Registro Encadenado
+
+**User Story:** Como Jefe_Operaciones, quiero un registro de operaciones que no se pueda alterar sin que se note, para sustentar auditorías y reclamos.
+
+#### Criterios de Aceptación
+
+1. THE Sistema SHALL registrar cada evento del turno en un Registro_Encadenado con número de secuencia, hash del evento anterior y hash propio (SHA-256)
+2. WHEN se modifica o se elimina un evento, THE Sistema SHALL detectar la alteración e indicar el primer evento afectado
+3. THE Sistema SHALL verificar en el servidor una cadena de eventos generada en el navegador
+4. THE Sistema SHALL emitir sellos horarios del registro
+5. THE Sistema SHALL abrir una incidencia por cada alerta, con responsable, estado y tiempo de cierre
+6. THE Sistema SHALL devolver la historia de eventos de un contenedor
+7. THE Sistema SHALL presentar una matriz de controles con su evidencia y su estado
+
+### Requisito 19: Indicadores
+
+**User Story:** Como Jefe_Operaciones, quiero indicadores con semáforo, para saber de un vistazo cómo va la operación.
+
+#### Criterios de Aceptación
+
+1. THE Sistema SHALL calcular catorce indicadores a partir del inventario, las citas, el plan, la percepción y la trazabilidad
+2. THE Sistema SHALL asignar a cada indicador un semáforo (verde, amarillo, rojo o informativo) según metas configurables
+3. THE Sistema SHALL permitir cambiar las metas y las tarifas usadas en el cálculo
+4. THE Sistema SHALL exportar los reportes a un archivo de hoja de cálculo
+5. WHERE se muestre una serie histórica, THE Sistema SHALL indicar que es sintética
+
+### Requisito 20: Paridad Python–JavaScript y Servicio Único
+
+**User Story:** Como desarrollador, quiero que el servidor y el navegador calculen exactamente lo mismo, para poder verificar en el servidor lo que muestra la interfaz.
+
+#### Criterios de Aceptación
+
+1. THE Sistema SHALL implementar los motores de citas, plan, percepción, trazabilidad e indicadores en Python y en JavaScript
+2. FOR la Semilla, los motores en Python SHALL producir los mismos resultados que los de JavaScript, incluido el hash del último evento del registro
+3. THE Sistema SHALL incluir un script que regenere la referencia de JavaScript y pruebas de pytest que comparen contra ella sin requerir Node
+4. THE Sistema SHALL servir la Semilla desde el backend, marcada como DATOS_SINTETICOS
+5. THE Sistema SHALL calcular el turno completo en el servidor en menos de 5 segundos
+6. THE Sistema SHALL guardar y devolver un respaldo del estado de la interfaz con checksum SHA-256
+7. THE Sistema SHALL mostrar en la interfaz la comparación en vivo entre los resultados del servidor y los del navegador
+8. THE Sistema SHALL conservar sin cambios funcionales los endpoints y los módulos de la versión 0.1.0
+
 ## Notas de Implementación
 
 ### Prioridades
@@ -219,6 +346,7 @@ Los requisitos están ordenados según prioridad del proyecto:
 ### Datos y Privacidad
 - Todos los datos de prueba deben estar claramente marcados como sintéticos
 - Sin captura de rostros, placas sin anonimizar ni biometría (Ley 29733)
+- En el Sistema_Integrado las placas y los nombres son ficticios, pero se guardan completos: los criterios 9.3, 9.5 y 9.6 quedan diferidos a TRL 4 en esa capa (ver evidencias/cumplimiento_ley_29733.md)
 - Archivo evidencias/metricas.csv debe contener todas las métricas con metadatos completos
 
 ### Deadline del Proyecto

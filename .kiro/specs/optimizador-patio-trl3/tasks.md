@@ -17,6 +17,14 @@ Este plan estaba previsto para 12 semanas. Por el plazo real (cierre de evidenci
 - `[x]` = realizado (con el archivo real donde quedó). Lo no realizado está marcado como **diferido a TRL 4**.
 - Detalle por día en `evidencias/bitacora.md`; resumen en `evidencias/reporte_trl3.md`.
 
+## Estado al 2026-12-03, versión 0.2.0 (reingeniería)
+
+Se fusionó el prototipo funcional "Optimizador de Patio · Sistema" con este prototipo. Las tareas 1 a 49 no cambian y corresponden al laboratorio del gemelo, que ahora se abre en `/laboratorio/`. Las tareas 50 a 67 de la **Fase 8** cubren los requisitos 13 a 20.
+
+- Realizadas: 15 tareas de la Fase 8.
+- Diferidas a TRL 4: 3 tareas de la Fase 8 (65, 66 y 67).
+- pytest: 125 pruebas aprobadas.
+
 ## Tasks
 
 ### Fase 1: Fundamentos (Semanas 1-2)
@@ -715,6 +723,84 @@ Este plan estaba previsto para 12 semanas. Por el plazo real (cierre de evidenci
 
 ---
 
+### Fase 8: Reingeniería y sistema integrado (versión 0.2.0)
+
+- [x] 50. Dividir el prototipo funcional de un solo archivo en módulos — `frontend/css/`, `frontend/js/motores/`, `frontend/js/sistema/`, `frontend/js/modulos/`, `frontend/js/escena3d.js`
+  - _Requisitos: 13.1, 13.2_
+
+- [x] 51. Mover la interfaz de la versión 0.1.0 a `frontend/laboratorio/` y enlazarla con el sistema
+  - Three.js r147 y OrbitControls como copias locales en `frontend/js/vendor/`; sin CDN
+  - _Requisitos: 13.1, 13.6, 20.8_
+
+- [x] 52. Extraer la semilla al backend — `backend/datos/semilla_sistema.json`, con `origen_datos = "DATOS_SINTETICOS"`
+  - _Requisitos: 20.4, 9.4_
+
+- [x] 53. Implementar utilidades deterministas — `backend/app/utiles.py` (azar FNV-1a, redondeo y formato como en JavaScript)
+  - Pruebas: `tests/test_utiles.py`
+  - _Requisitos: 20.2_
+
+- [x] 54. Implementar nomenclatura, geometría del layout y puente con el laboratorio — `backend/app/dercas.py`
+  - Propiedades round-trip con hypothesis: `tests/test_dercas.py`
+  - _Requisitos: 14.1-14.5_
+
+- [x] 55. Implementar la validación de citas y los conflictos con el plan — `backend/app/citas.py`
+  - Pruebas: `tests/test_citas.py`
+  - _Requisitos: 15.1-15.7_
+
+- [x] 56. Implementar el motor del plan de movimientos — `backend/app/motor_plan.py`
+  - Políticas tradicional y optimizada; objetivos servicio, costos y equilibrio
+  - Pruebas: `tests/test_motor_plan.py`
+  - _Requisitos: 16.1-16.6_
+
+- [x] 57. Implementar la percepción simulada — `backend/app/percepcion.py`
+  - Sin cámaras ni imágenes; "Face ID" y fatiga rotulados como simulados
+  - Pruebas: `tests/test_percepcion.py`
+  - _Requisitos: 17.1-17.5, 9.1, 9.2_
+
+- [x] 58. Implementar el registro encadenado, las incidencias y la matriz de controles — `backend/app/trazabilidad.py`
+  - Propiedad de detección de alteraciones con hypothesis: `tests/test_trazabilidad.py`
+  - _Requisitos: 18.1-18.7_
+
+- [x] 59. Implementar los 14 indicadores con semáforo — `backend/app/kpis.py`
+  - Pruebas: `tests/test_kpis.py`
+  - _Requisitos: 19.1-19.3_
+
+- [x] 60. Implementar la referencia de paridad — `scripts/paridad_js.mjs` → `tests/datos/paridad_js.json`; apoyo en `tests/paridad.py`
+  - `test_paridad_con_javascript` en citas, plan, percepción, trazabilidad e indicadores
+  - _Requisitos: 20.1-20.3_
+
+- [x] 61. Implementar el turno en el servidor y el respaldo — `backend/app/sistema.py`
+  - _Requisitos: 20.5, 20.6_
+
+- [x] 62. Implementar los endpoints del sistema integrado — 13 rutas nuevas en `backend/app/api.py`
+  - Pruebas: `tests/test_sistema.py`
+  - _Requisitos: 14.5, 15.1, 16.5, 18.3, 18.6, 20.4-20.6_
+
+- [x] 63. Implementar el módulo de interfaz "Servidor y laboratorio" — `frontend/js/modulos/servidor.js`
+  - Paridad en vivo, verificación de la cadena en el servidor, respaldo, laboratorio incrustado y tabla de evidencias
+  - Verificado en navegador con los 8 roles, sin errores de JavaScript ni peticiones externas
+  - _Requisitos: 13.2, 13.3, 20.7_
+
+- [x] 64. Generar las evidencias del sistema integrado y actualizar la documentación
+  - `python -m scripts.generar_evidencias sistema`: 59 métricas `sis_*`, `evidencias/reporte_turno.md`, `evidencias/resultados_turno.json`
+  - 11 capturas `evidencias/capturas/sistema_*.png`
+  - README, reporte TRL 3, cumplimiento de la Ley 29733, bitácora, requirements, design y tasks
+  - _Requisitos: 16.7, 10.1-10.4, 9.7_
+
+- [ ] 65. Autenticación en el servidor y control de acceso por rol en la API — **diferido a TRL 4**
+  - En TRL 3 el ingreso es de demostración y se comprueba en el navegador
+  - _Requisitos: 13.8_
+
+- [ ] 66. Enmascarar placas y seudonimizar actores en el registro permanente del sistema integrado — **diferido a TRL 4**
+  - Hoy las placas y los nombres son ficticios, pero se guardan completos
+  - _Requisitos: 9.3, 9.5, 9.6_
+
+- [ ] 67. Unificar los modelos de patio del laboratorio y del sistema integrado, con persistencia en el servidor — **diferido a TRL 4**
+  - Incluye percepción con cámaras reales y evaluación del plan con varios escenarios de citas
+  - _Requisitos: 17.6, 20.8_
+
+---
+
 ## Task Dependency Graph
 
 ```json
@@ -791,6 +877,8 @@ Este plan estaba previsto para 12 semanas. Por el plazo real (cierre de evidenci
 - NUNCA capturar, almacenar ni procesar imágenes de rostros
 - NUNCA almacenar datos biométricos
 - Anonimizar placas de vehículos (últimos 3 caracteres → XXX)
+- En el sistema integrado (versión 0.2.0) las placas y los nombres son ficticios y se guardan completos; el enmascarado queda en la tarea 66, **diferido a TRL 4**
+- "Face ID" y fatiga son eventos de guion rotulados como simulados: no hay cámara, imágenes ni biometría
 - Usar solo `operador_id` numérico en logs, nunca nombres completos
 - Marcar datos sintéticos claramente
 
@@ -815,3 +903,4 @@ Este plan estaba previsto para 12 semanas. Por el plazo real (cierre de evidenci
 - El tiempo de ejecución de tests debe ser <60 segundos
 - Todas las evidencias deben estar en `evidencias/` con formato correcto
 - El reporte TRL 3 debe estar completo y listo para entrega
+- Si se cambia un motor, cambiarlo en Python y en JavaScript, ejecutar `node scripts/paridad_js.mjs` y luego `pytest`

@@ -1,0 +1,387 @@
+{
+  "origen_datos": "DATOS_SINTETICOS",
+  "nota": "Estimación en simulación con datos sintéticos.",
+  "version": "0.2.0",
+  "fecha_simulada": "2026-12-02",
+  "parametros": {
+    "objetivo": "equilibrio",
+    "eficiencia": "B",
+    "servicio": "E",
+    "capacidad_depot_pct": 100,
+    "personal_disponible": 3,
+    "habilitar_simultaneo": false,
+    "periodo": [
+      "2026-12-02",
+      "2026-12-02"
+    ],
+    "equipos": {
+      "llenos": {
+        "handler": 0,
+        "reach_stacker": 1
+      },
+      "vacios": {
+        "empty_handler": 2,
+        "reach_stacker": 0
+      }
+    },
+    "meta_ttt_min": 40
+  },
+  "plan": {
+    "tradicional": {
+      "citas": 130,
+      "atendidas": 130,
+      "remociones": 205,
+      "remociones_fondo": 161,
+      "remociones_por_retiro": 1.95,
+      "movimientos": 335,
+      "metros": 34318.0,
+      "horas_maquina": 21.43,
+      "ttt_prom": 80.8,
+      "cumplimiento_ttt": 33.1,
+      "fin_turno": "17:44"
+    },
+    "optimizado": {
+      "citas": 130,
+      "atendidas": 130,
+      "remociones": 102,
+      "remociones_fondo": 74,
+      "remociones_por_retiro": 0.93,
+      "movimientos": 232,
+      "metros": 21770.0,
+      "horas_maquina": 14.88,
+      "ttt_prom": 35.7,
+      "cumplimiento_ttt": 66.9,
+      "fin_turno": "15:03"
+    },
+    "mejora_pct": {
+      "remociones": 50.2,
+      "remociones_fondo": 54.0,
+      "movimientos": 30.7,
+      "metros": 36.6,
+      "horas_maquina": 30.6,
+      "ttt_prom": 55.8,
+      "cumplimiento_ttt_puntos": 33.8
+    }
+  },
+  "percepcion": {
+    "lecturas": 11637,
+    "intentos_ocr": 16224,
+    "tasa_ocr": 71.7,
+    "lecturas_confirmadas": 11561,
+    "contenedores_verificados": 619,
+    "contenedores_en_patio": 703,
+    "pct_contenedores_verificados": 88.1,
+    "rumas_verificadas": 185,
+    "rumas_con_contenedores": 192,
+    "pct_rumas_verificadas": 96.4,
+    "alertas": 54,
+    "movimientos": 232,
+    "productivos": 130,
+    "improductivos": 102,
+    "ciclo_prom_min": 1.34
+  },
+  "trazabilidad": {
+    "eventos": 4465,
+    "contenedores_trazados": 626,
+    "contenedores_movidos": 189,
+    "trazabilidad_completa_pct": 100.0,
+    "movimientos": 232,
+    "movimientos_con_evidencia_pct": 100.0,
+    "fotos_evidencia": 1392,
+    "verificaciones": 3472,
+    "incidencias": 52,
+    "incidencias_abiertas": 1,
+    "incidencias_programadas": 43,
+    "incidencias_resueltas": 8,
+    "incidencias_grueros": 3,
+    "cierre_prom_min": 27.9,
+    "notificaciones": 70,
+    "notificaciones_fallidas": 5,
+    "cadena_integra": true,
+    "primer_evento_alterado": null,
+    "ultimo_hash": "096a4772266c54dfddffa0e57ca296c3e2f207bbc3baf58264725e89f5f5efe2",
+    "sellos": 9
+  },
+  "kpis": [
+    {
+      "clave": "precision",
+      "nombre": "Precisión de posicionamiento",
+      "categoria": "Calidad",
+      "unidad": "%",
+      "valor": 99.3,
+      "semaforo": "verde",
+      "verde": 98.0,
+      "amarillo": 95.0,
+      "sentido": "max"
+    },
+    {
+      "clave": "exactitud",
+      "nombre": "Exactitud inventario físico vs sistema",
+      "categoria": "Calidad",
+      "unidad": "%",
+      "valor": 98.88,
+      "semaforo": "amarillo",
+      "verde": 99.5,
+      "amarillo": 98.5,
+      "sentido": "max"
+    },
+    {
+      "clave": "ocupacion",
+      "nombre": "Nivel de ocupación del patio",
+      "categoria": "Gestión digital del layout",
+      "unidad": "%",
+      "valor": 58.3,
+      "semaforo": "verde",
+      "verde": 75.0,
+      "amarillo": 88.0,
+      "sentido": "min"
+    },
+    {
+      "clave": "reflejados",
+      "nombre": "% movimientos reflejados en tiempo real",
+      "categoria": "Gestión digital del layout",
+      "unidad": "%",
+      "valor": 99.6,
+      "semaforo": "verde",
+      "verde": 99.0,
+      "amarillo": 97.0,
+      "sentido": "max"
+    },
+    {
+      "clave": "actualizacion",
+      "nombre": "Tiempo promedio de actualización del layout",
+      "categoria": "Gestión digital del layout",
+      "unidad": "s",
+      "valor": 3.4,
+      "semaforo": "verde",
+      "verde": 10.0,
+      "amarillo": 60.0,
+      "sentido": "min"
+    },
+    {
+      "clave": "cambios_layout",
+      "nombre": "Trazabilidad de cambios en layout",
+      "categoria": "Gestión digital del layout",
+      "unidad": "cambios",
+      "valor": 1,
+      "semaforo": "info",
+      "verde": 0.0,
+      "amarillo": 0.0,
+      "sentido": "info"
+    },
+    {
+      "clave": "costo_mov",
+      "nombre": "Costo por movimiento de equipo",
+      "categoria": "Estratégicos",
+      "unidad": "S/",
+      "valor": 6.31,
+      "semaforo": "verde",
+      "verde": 7.0,
+      "amarillo": 9.0,
+      "sentido": "min"
+    },
+    {
+      "clave": "permanencia",
+      "nombre": "Tiempo promedio de permanencia del contenedor",
+      "categoria": "Estratégicos",
+      "unidad": "días",
+      "valor": 55.9,
+      "semaforo": "amarillo",
+      "verde": 45.0,
+      "amarillo": 60.0,
+      "sentido": "min"
+    },
+    {
+      "clave": "throughput",
+      "nombre": "Movimientos por hora (throughput)",
+      "categoria": "Operativos",
+      "unidad": "mov/h",
+      "valor": 28.9,
+      "semaforo": "verde",
+      "verde": 28.0,
+      "amarillo": 22.0,
+      "sentido": "max"
+    },
+    {
+      "clave": "ciclo",
+      "nombre": "Tiempo promedio de ciclo completo",
+      "categoria": "Operativos",
+      "unidad": "min",
+      "valor": 2.67,
+      "semaforo": "verde",
+      "verde": 3.0,
+      "amarillo": 4.0,
+      "sentido": "min"
+    },
+    {
+      "clave": "utilizacion",
+      "nombre": "% utilización sobre demanda",
+      "categoria": "Operativos",
+      "unidad": "%",
+      "valor": 139.8,
+      "semaforo": "verde",
+      "verde": 150.0,
+      "amarillo": 300.0,
+      "sentido": "min"
+    },
+    {
+      "clave": "cumplimiento_plan",
+      "nombre": "Eficiencia de cumplimiento del plan de movimientos",
+      "categoria": "Optimización y gestión",
+      "unidad": "%",
+      "valor": 99.1,
+      "semaforo": "verde",
+      "verde": 98.0,
+      "amarillo": 95.0,
+      "sentido": "max"
+    },
+    {
+      "clave": "citas_modificadas",
+      "nombre": "% citas modificadas / citas registradas",
+      "categoria": "Optimización y gestión",
+      "unidad": "%",
+      "valor": 26.9,
+      "semaforo": "amarillo",
+      "verde": 15.0,
+      "amarillo": 30.0,
+      "sentido": "min"
+    },
+    {
+      "clave": "alertas",
+      "nombre": "Alertas generadas por incidencias",
+      "categoria": "Safety y security",
+      "unidad": "alertas",
+      "valor": 52,
+      "semaforo": "amarillo",
+      "verde": 30.0,
+      "amarillo": 60.0,
+      "sentido": "min"
+    }
+  ],
+  "duracion_ms": {
+    "plan": 162.6,
+    "percepcion": 448.9,
+    "trazabilidad": 33.0,
+    "kpis": 3.9,
+    "total": 652.6
+  },
+  "paridad_python_js": {
+    "cifras_comparadas": 72,
+    "cifras_iguales": 72,
+    "pct": 100.0
+  },
+  "plan_por_objetivo": {
+    "servicio": {
+      "citas": 130,
+      "atendidas": 130,
+      "remociones": 123,
+      "remociones_fondo": 86,
+      "remociones_por_retiro": 1.15,
+      "movimientos": 253,
+      "metros": 20910.0,
+      "horas_maquina": 15.74,
+      "ttt_prom": 43.8,
+      "cumplimiento_ttt": 46.8,
+      "fin_turno": "15:04"
+    },
+    "costos": {
+      "citas": 130,
+      "atendidas": 130,
+      "remociones": 104,
+      "remociones_fondo": 78,
+      "remociones_por_retiro": 0.99,
+      "movimientos": 234,
+      "metros": 23727.0,
+      "horas_maquina": 15.25,
+      "ttt_prom": 38.0,
+      "cumplimiento_ttt": 63.7,
+      "fin_turno": "15:05"
+    },
+    "equilibrio": {
+      "citas": 130,
+      "atendidas": 130,
+      "remociones": 102,
+      "remociones_fondo": 74,
+      "remociones_por_retiro": 0.93,
+      "movimientos": 232,
+      "metros": 21770.0,
+      "horas_maquina": 14.88,
+      "ttt_prom": 35.7,
+      "cumplimiento_ttt": 66.9,
+      "fin_turno": "15:03"
+    }
+  },
+  "condiciones": "DATOS_SINTETICOS; semilla_sistema.json; DEP-DEMO-PAITA (7 bloques); 762 contenedores; 130 citas; objetivo=equilibrio; fecha simulada 2026-12-02",
+  "alertas_por_tipo": {
+    "RESTRICCION": 38,
+    "DISCREPANCIA_UBICACION": 4,
+    "FACE_ID": 3,
+    "NO_REGISTRADO": 2,
+    "ZONA": 2,
+    "FALTANTE": 1,
+    "TOMAR_RECHAZADO": 1,
+    "MAL_ALINEADO": 1,
+    "FATIGA": 1,
+    "DESTINO_OCUPADO": 1
+  },
+  "incidencias_por_estado": {
+    "Programada": 43,
+    "Resuelta": 8,
+    "En investigación": 1
+  },
+  "eventos_por_tipo": {
+    "VERIFICACION": 3472,
+    "TOMAR": 232,
+    "DEJAR": 232,
+    "CITA_REGISTRADA": 130,
+    "GATE_IN": 124,
+    "GATE_OUT": 92,
+    "CONTENEDOR_ASIGNADO": 74,
+    "INCIDENCIA": 52,
+    "INCIDENCIA_CIERRE": 49,
+    "ACCESO_OPERADOR": 3,
+    "LAYOUT_VIGENTE": 1,
+    "PLAN_CARGADO": 1,
+    "PLAN_APROBADO": 1,
+    "TOMAR_BLOQUEADO": 1,
+    "GEMELO_CORREGIDO": 1
+  },
+  "controles_basc": [
+    {
+      "control": "Integridad del registro de operaciones",
+      "estado": "Cumple"
+    },
+    {
+      "control": "Trazabilidad de la unidad de carga",
+      "estado": "Cumple"
+    },
+    {
+      "control": "Evidencia de cada movimiento",
+      "estado": "Cumple"
+    },
+    {
+      "control": "Control de acceso a equipos",
+      "estado": "Cumple"
+    },
+    {
+      "control": "Inventario y detección de faltantes",
+      "estado": "Hallazgo abierto"
+    },
+    {
+      "control": "Contenedores no declarados",
+      "estado": "Cumple"
+    },
+    {
+      "control": "Gestión de incidentes",
+      "estado": "Cumple"
+    },
+    {
+      "control": "Seguridad del personal",
+      "estado": "Cumple"
+    },
+    {
+      "control": "Integridad de la unidad (puertas y daños)",
+      "estado": "Cumple"
+    }
+  ]
+}

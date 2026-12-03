@@ -70,3 +70,62 @@ Todos los datos usados son **DATOS_SINTETICOS**; las cifras son *estimación en 
 - `tasks.md`: 93 tareas marcadas como realizadas, con el archivo real; 13 marcadas "diferido a TRL 4" o fuera de alcance.
 - Nota sobre `metricas.csv`: las 2 filas `ciclo_tomar_ms` provienen de la prueba de la UI en navegador del bloque 3 (eventos reales sobre el patio demo sintético). Después, las pruebas de UI se ejecutaron con `METRICAS_CSV` apuntando a un archivo temporal para no mezclar registros.
 - pytest: 50 aprobadas.
+
+## 2026-12-03 - Reingeniería: fusión con el prototipo funcional del sistema (versión 0.2.0)
+
+**Encargo de la responsable:** hacer una reingeniería a partir del archivo `Optimizador_Patio_Sistema.html`, fusionarlo con el prototipo existente, agregar las funcionalidades nuevas y actualizar toda la documentación.
+
+**Material de partida.** `Optimizador_Patio_Sistema.html` (1,58 MB; SHA-256 `bb9a4e89c81973d506d601abe9aca030898dc9f1863bc721d9ba7654dc7e2866`): prototipo funcional de un solo archivo, del equipo 05TEAM, con 15 módulos de interfaz, 8 roles, cinco motores de cálculo en JavaScript y una semilla de datos ficticios. Funcionaba solo en el navegador, sin servidor. Se leyeron completos los motores y la capa del sistema; de la capa de interfaz se leyó el índice de funciones y las partes que se modificaron. No se revisaron línea por línea Three.js, OrbitControls, el logotipo ni las fuentes incrustadas.
+
+**Decisiones de diseño.**
+
+- Un solo servicio. El sistema se abre en `/`; la interfaz de la versión 0.1.0 pasa a `/laboratorio/` sin cambios funcionales. No se renombró ni se eliminó ningún módulo de `backend/app/`.
+- Los cinco motores se portaron a Python y se exige **paridad exacta** con los de JavaScript, para que el servidor pueda recalcular y verificar lo que hace el navegador. Un cambio en un motor debe hacerse en los dos lenguajes.
+- La semilla sale del HTML y la sirve el backend (`backend/datos/semilla_sistema.json`), rotulada `DATOS_SINTETICOS`.
+- Los dos modelos de patio conviven (laboratorio: bloque–bahía–fila–nivel; sistema: layout del depósito de demostración). Se añadió un puente de nomenclatura. Unificarlos queda para TRL 4.
+- Sin dependencias nuevas en `requirements.txt` y sin cambios en `render.yaml`.
+
+### Bloque 7: motores en Python y paridad (commit `07fca29`)
+
+- Módulos nuevos: `utiles.py` (azar determinista FNV-1a, redondeo y formato equivalentes a los de JavaScript), `dercas.py`, `citas.py`, `motor_plan.py`, `percepcion.py`, `trazabilidad.py` y `kpis.py`.
+- `scripts/paridad_js.mjs` ejecuta los motores JavaScript con Node sobre la semilla y escribe `tests/datos/paridad_js.json`. Las pruebas de pytest comparan contra ese archivo, así que en la nube no hace falta Node.
+- Resultado: plan tradicional y optimizado idénticos movimiento a movimiento; 11 637 lecturas con la misma huella; registro de 4 465 eventos con el mismo hash final; 14 indicadores iguales.
+- Dificultades de la paridad y cómo se resolvieron: redondeo (`Math.round` y `toFixed` frente a `round` de Python), orden de sumas en coma flotante, ordenamientos estables con las mismas claves y el texto de los valores nulos en los mensajes.
+- Los motores JavaScript se extrajeron del archivo único a `frontend/js/motores/` (9 archivos).
+
+### Bloque 8: interfaz unificada, API y módulo "Servidor y laboratorio" (commit `b7dd5b1`)
+
+**Interfaz.**
+
+- El resto del archivo único se dividió en `frontend/css/` (2 hojas), `frontend/js/sistema/` (5 archivos), `frontend/js/modulos/` (4) y `frontend/js/escena3d.js`. El código de cada parte es el del prototipo de origen, salvo los cambios listados abajo.
+- La interfaz del laboratorio se movió a `frontend/laboratorio/` con `git mv`.
+- Three.js r147 y OrbitControls quedan como copias locales en `frontend/js/vendor/`. El laboratorio usaba Three.js 0.170 desde una CDN; ahora usa la copia local, con las luces ajustadas, y la interfaz ya no descarga nada de internet.
+- Cambios hechos al contenido del prototipo de origen, por criterio propio y pendientes de visto bueno de la responsable:
+  - El pie de la pantalla de ingreso decía "Prototipo funcional TRL 3→5 · datos ficticios · 05TEAM". Ahora dice "Prototipo funcional TRL 3 · DATOS_SINTETICOS (datos ficticios) · PROCIENCIA E041-2027-02 · UNDC · 05TEAM", porque la evidencia que se cierra es de TRL 3.
+  - Los textos de "Face ID" y de la alerta de fatiga se rotularon como simulados (evento del registro, etiqueta de la cabina, alerta y matriz de controles). El prototipo no tiene cámara ni procesa imágenes o datos biométricos; la detección de rostros está fuera de alcance.
+  - Los correos de los usuarios de demostración pasaron de dominios `.pe` a `.example`, que es un dominio reservado, para que no coincidan con direcciones reales.
+
+**API y servidor.**
+
+- `backend/app/sistema.py` (va en el commit del Bloque 7, porque las pruebas de los motores lo usan): semilla, turno completo (plan → percepción → trazabilidad → indicadores) y respaldo del estado de la interfaz con checksum, en memoria.
+- 13 rutas nuevas en `api.py`: `/api/v1/sistema/{semilla, semilla.js, turno, respaldo}`, `/api/v1/dercas/{codigo}`, `/api/v1/citas/validar`, `/api/v1/plan/comparar`, `/api/v1/percepcion/turno`, `/api/v1/trazabilidad/{turno, contenedor/{codigo}, verificar}` y `/api/v1/kpis/turno`.
+- Módulo nuevo de interfaz "Servidor y laboratorio": tabla de paridad Python ↔ JavaScript calculada en vivo, verificación en el servidor de la cadena generada en el navegador, respaldo y restauración del estado, laboratorio incrustado y tabla de `metricas.csv` con exportación a Excel. En Trazabilidad se añadió el botón "Verificar también en el servidor (Python)".
+- Versión del sistema: 0.2.0.
+- Verificación en navegador (Chromium headless con Playwright) con los 8 roles: todos los módulos cargan, el turno avanza, la cadena se verifica en el navegador y en el servidor, y no hay errores de JavaScript ni peticiones a servidores externos. El único error encontrado fue la descarga de Three.js por CDN en el laboratorio, ya corregido.
+- pytest: 124 aprobadas (50 anteriores + 74 nuevas).
+
+### Bloque 9: evidencias y documentación
+
+- `scripts/generar_evidencias.py sistema`: registra 59 métricas con prefijo `sis_` y escribe `reporte_turno.md` y `resultados_turno.json`. Tiene su propia prueba (`tests/test_sistema.py::test_evidencia_del_sistema`).
+- Evidencia (*estimación en simulación con datos sintéticos*; 762 contenedores, 130 citas, un turno):
+  - Plan: remociones 205 → 102 (**−50,2 %**); remociones de fondo 161 → 74; metros 34 318 → 21 770; horas-máquina 21,43 → 14,88; TTT promedio 80,8 → 35,7 min; citas dentro de la meta de 40 min 33,1 % → 66,9 %.
+  - Percepción simulada: 11 637 lecturas, 54 alertas, 232 movimientos.
+  - Trazabilidad: 4 465 eventos, cadena íntegra, 52 incidencias (43 programadas, 8 resueltas, 1 en investigación).
+  - Paridad Python ↔ JavaScript: 72 de 72 cifras. Tiempo de cálculo del turno en el servidor: 0,65 s (mediana de 5 corridas).
+- **Nota sobre `metricas.csv`:** las métricas `sis_*` se registraron dos veces (59 filas cada vez). La primera corrida es anterior al rotulado de "Face ID" y fatiga como simulados. Ese cambio de texto altera el contenido de los eventos y, por lo tanto, la huella de la cadena: el último hash pasó de `a51bdc0cb9cdf338…` a `096a4772266c54df…`. Las demás cifras son idénticas. Se conservan las dos corridas; la vigente es la segunda.
+- 11 capturas nuevas en `evidencias/capturas/` (`sistema_*.png`). Se tomaron con `METRICAS_CSV` apuntando a un archivo temporal.
+- Documentación actualizada: `README.md`, `evidencias/reporte_trl3.md`, `evidencias/cumplimiento_ley_29733.md`, esta bitácora y las especificaciones (`requirements.md`, `design.md`, `tasks.md`).
+- **Hallazgo sobre la Ley 29733:** el sistema integrado guarda y muestra placas completas y nombres de actores en el registro (todos ficticios). Los criterios 9.3, 9.5 y 9.6 quedan como no implementado o parcial en esa capa y se difieren a TRL 4. Detalle en `cumplimiento_ley_29733.md`, sección 6.
+- pytest: 125 aprobadas. Los commits de los bloques 7 y 8 se comprobaron por separado en una copia limpia del repositorio: 113 y 125 pruebas aprobadas.
+- Pendiente de la responsable: autorizar el `git push`. `render.yaml` tiene `autoDeploy: true`, así que el push vuelve a publicar el servicio en Render.
+
