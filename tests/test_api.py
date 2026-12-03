@@ -67,3 +67,19 @@ def test_optimizador_sugerir_y_comparar():
     r = cliente.post("/api/v1/optimizador/comparar", json={"tamanio_muestra": 40, "semillas": 1})
     assert r.status_code == 200 and "mejora_remociones_pct" in r.json()
     assert cliente.post("/api/v1/optimizador/comparar", json={"tamanio_muestra": 5}).status_code == 422
+
+
+def test_gate_y_metricas_por_api():
+    from backend.app.api import estado
+    estado.reiniciar()
+    cuerpo = {"codigo": "CSQU3054383", "fecha_salida_estimada": "2027-01-10T10:00:00-05:00", "operador_gate_id": 3}
+    r = cliente.post("/api/v1/gate/entrada", json=cuerpo)
+    assert r.status_code == 200 and "ubicacion_sugerida" in r.json()
+    assert cliente.post("/api/v1/gate/entrada", json=cuerpo).status_code == 409
+    assert cliente.post("/api/v1/gate/entrada", json={**cuerpo, "codigo": "CSQU3054384"}).status_code == 400
+    r = cliente.post("/api/v1/gate/salida", json={"codigo": "CSQU3054383", "operador_gate_id": 3,
+                                                  "fecha_salida_real": "2027-01-11T10:00:00-05:00"})
+    assert r.status_code == 200 and r.json()["desviacion_dias"] == 1.0
+    assert cliente.post("/api/v1/gate/salida", json={"codigo": "CSQU3054383", "operador_gate_id": 3}).status_code == 404
+    m = cliente.get("/api/v1/metricas?metrica=gate_entrada").json()
+    assert len(m) == 1 and "operador_gate_id=3" in m[0]["condiciones"]

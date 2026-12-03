@@ -227,6 +227,29 @@ $("btn-sugerir").onclick = async () => {
   }
 };
 
+$("btn-entrada").onclick = async () => {
+  const salida = new Date(Date.now() + +$("g-dias").value * 86400000).toISOString();
+  try {
+    const r = await postJSON("/api/v1/gate/entrada", { codigo: $("g-codigo").value,
+      fecha_salida_estimada: salida, operador_gate_id: +$("g-operador").value });
+    const u = r.ubicacion_sugerida;
+    mensaje("msg-gate", `Entrada ${r.codigo} → ${u.bloque}-${u.bahia}-${u.fila}-${u.nivel} (score ${r.score_optimizacion})`, true);
+    App.secuencia = null;
+  } catch (err) {
+    mensaje("msg-gate", err.message, false);
+  }
+};
+
+$("btn-salida").onclick = async () => {
+  try {
+    const r = await postJSON("/api/v1/gate/salida", { codigo: $("g-codigo").value, operador_gate_id: +$("g-operador").value });
+    mensaje("msg-gate", `Salida ${r.codigo}: estadía ${r.estadia_dias} días, desviación ${r.desviacion_dias} días`, true);
+    App.secuencia = null;
+  } catch (err) {
+    mensaje("msg-gate", err.message, false);
+  }
+};
+
 $("btn-iso").onclick = async () => {
   try {
     const c = await postJSON("/api/v1/iso/parsear", { codigo: $("iso-codigo").value });

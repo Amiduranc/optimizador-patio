@@ -82,6 +82,20 @@
     </div>
 
     <div class="tarjeta">
+      <h2>Gate (entrada / salida)</h2>
+      <div class="fila-form">
+        <label>Código ISO 6346 <input id="g-codigo" placeholder="CSQU3054383"></label>
+        <label>Sale en (días) <input id="g-dias" type="number" min="0.1" step="0.5" value="5"></label>
+        <label>Gate (ID) <input id="g-operador" type="number" min="1" value="1"></label>
+      </div>
+      <div class="botones">
+        <button id="btn-entrada">Registrar entrada</button>
+        <button id="btn-salida" class="secundario">Registrar salida</button>
+      </div>
+      <div id="msg-gate" class="mensaje"></div>
+    </div>
+
+    <div class="tarjeta">
       <h2>Validar código ISO 6346</h2>
       <div class="fila-form">
         <input id="iso-codigo" placeholder="CSQU 305438 3">

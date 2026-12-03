@@ -52,3 +52,10 @@ Todos los datos usados son **DATOS_SINTETICOS**; las cifras son *estimación en 
 - Reproducibilidad: la simulación se ejecutó dos veces (la segunda tras corregir la redacción "1 bloques" en la descripción del patio) y dio valores idénticos; ambas corridas quedan registradas en `metricas.csv`.
 - Corrección de UI: los colores por nivel de la vista 2D no se veían por especificidad CSS; corregido y verificado con captura.
 - pytest: 44 aprobadas.
+
+## 2026-12-03 - Bloque 5: Gate y consulta de métricas (Req. 8, 10.6)
+
+- Hubo tiempo, así que se implementó el Gate (opcional en el plan reducido).
+- `backend/app/gate.py`: la entrada valida el código ISO 6346, rechaza duplicados (409) y ubica el contenedor donde sugiere el optimizador. La salida exige que el contenedor esté en el patio (404 si no) y sin carga encima, y calcula la estadía y la desviación respecto a la salida estimada. Registra en `metricas.csv` solo `operador_gate_id` numérico.
+- Endpoints: `POST /api/v1/gate/entrada`, `POST /api/v1/gate/salida`, `GET /api/v1/metricas` (filtros por métrica, versión y fechas). Tarjeta Gate en la UI, verificada en navegador.
+- pytest: 50 aprobadas (incluye propiedad de cálculo de desviación con hypothesis).

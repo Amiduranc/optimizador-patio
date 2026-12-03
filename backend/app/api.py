@@ -15,8 +15,9 @@ from backend.app import VERSION
 from backend.app.iso6346 import (CodigoISO6346, ErrorISO6346, formatear,
                                  formatear_legible, parsear)
 from backend.app.eventos import CicloGrua, EventoGrua
-from backend.app.metricas import ahora_iso, registrar_metrica
-from backend.app.patio import ErrorPatio, Patio, Ubicacion
+from backend.app.gate import ErrorDuplicado, ErrorNoEncontrado, Gate
+from backend.app.metricas import ahora_iso, consultar_metricas, registrar_metrica
+from backend.app.patio import Contenedor, ErrorPatio, Patio, Ubicacion
 from backend.app.optimizador import sugerir_ubicacion
 from backend.app.simulador import comparar, crear_patio_demo
 from vision import lector
@@ -41,6 +42,7 @@ class EstadoApp:
     def reiniciar(self, patio: Patio | None = None) -> None:
         self.patio = patio or crear_patio_demo()
         self.ciclo = CicloGrua(self.patio)
+        self.gate = Gate(self.patio)
 
 
 estado = EstadoApp()  # datos demo (DATOS_SINTETICOS) al arrancar
@@ -256,6 +258,63 @@ def optimizador_comparacion() -> dict:
     if not RESULTADOS_SIMULACION.exists():
         raise HTTPException(status_code=404, detail="Aún no se generaron resultados de simulación")
     return json.loads(RESULTADOS_SIMULACION.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------- Gate
+
+class SolicitudEntrada(BaseModel):
+    codigo: str = Field(..., examples=["CSQU3054383"])
+    fecha_salida_estimada: datetime
+    fecha_entrada: datetime | None = Field(None, description="Por defecto, ahora")
+    peso_kg: float | None = Field(None, gt=0)
+    tipo: str = Field("20DC", examples=["20DC", "40HC"])
+    operador_gate_id: int = Field(..., gt=0, examples=[3])
+
+
+class SolicitudSalida(BaseModel):
+    codigo: str = Field(..., examples=["CSQU3054383"])
+    fecha_salida_real: datetime | None = Field(None, description="Por defecto, ahora")
+    operador_gate_id: int = Field(..., gt=0, examples=[3])
+
+
+@app.post("/api/v1/gate/entrada", tags=["gate"])
+def gate_entrada(s: SolicitudEntrada) -> dict:
+    """Registra la entrada y ubica el contenedor donde sugiere el optimizador (Req. 8)."""
+    entrada = s.fecha_entrada or datetime.now().astimezone()
+    try:
+        contenedor = Contenedor(codigo=s.codigo, fecha_entrada=entrada,
+                                fecha_salida_estimada=s.fecha_salida_estimada,
+                                peso_kg=s.peso_kg, tipo=s.tipo)
+    except ValueError as e:
+        errores = getattr(e, "errors", None)
+        raise HTTPException(status_code=400, detail=errores()[0]["msg"].removeprefix("Value error, ")
+                            if callable(errores) else str(e))
+    try:
+        return estado.gate.registrar_entrada(contenedor, s.operador_gate_id)
+    except ErrorDuplicado as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except ErrorPatio as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+
+@app.post("/api/v1/gate/salida", tags=["gate"])
+def gate_salida(s: SolicitudSalida) -> dict:
+    """Registra la salida, la estadía y la desviación vs. la salida estimada (Req. 8)."""
+    try:
+        return estado.gate.registrar_salida(s.codigo, s.operador_gate_id, s.fecha_salida_real)
+    except ErrorNoEncontrado as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except (ErrorPatio, ErrorISO6346) as e:
+        raise _error_400(e)
+
+
+# ---------------------------------------------------------------- Métricas
+
+@app.get("/api/v1/metricas", tags=["metricas"])
+def metricas(metrica: str | None = None, version: str | None = None, desde: str | None = None,
+             hasta: str | None = None, limite: int = Query(200, ge=1, le=5000)) -> list[dict]:
+    """Consulta evidencias/metricas.csv filtrando por nombre, versión o fechas ISO 8601 (Req. 10.6)."""
+    return consultar_metricas(metrica, version, desde, hasta)[-limite:]
 
 
 # El frontend se monta al final para no tapar las rutas de la API.
