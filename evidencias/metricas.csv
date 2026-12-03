@@ -8,3 +8,5 @@ fecha_iso8601,version,metrica,valor,condiciones,notas
 2026-12-03T09:11:13.161-05:00,0.1.0,ciclo_latencia_api_ms_p50,2.363,DATOS_SINTETICOS; 2000 eventos nucleo y 400 via API; patio demo 200 cont.; CPU local,umbral Req. 3.3-3.4: < 500 ms; estimación en simulación con datos sintéticos
 2026-12-03T09:11:13.167-05:00,0.1.0,ciclo_latencia_api_ms_p95,3.079,DATOS_SINTETICOS; 2000 eventos nucleo y 400 via API; patio demo 200 cont.; CPU local,umbral Req. 3.3-3.4: < 500 ms; estimación en simulación con datos sintéticos
 2026-12-03T09:11:13.182-05:00,0.1.0,ciclo_latencia_api_ms_max,21.497,DATOS_SINTETICOS; 2000 eventos nucleo y 400 via API; patio demo 200 cont.; CPU local,umbral Req. 3.3-3.4: < 500 ms; estimación en simulación con datos sintéticos
+2026-12-03T09:14:52.119-05:00,0.1.0,ciclo_tomar_ms,0.065,DATOS_SINTETICOS; ubicacion=A-1-1-4; operador_id=1,codigo=SNTU9934737; cambio de estado del gemelo digital
+2026-12-03T09:15:02.334-05:00,0.1.0,ciclo_tomar_ms,0.058,DATOS_SINTETICOS; ubicacion=A-1-1-4; operador_id=1,codigo=SNTU9934737; cambio de estado del gemelo digital

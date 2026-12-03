@@ -29,3 +29,11 @@ Todos los datos usados son **DATOS_SINTETICOS**; las cifras son *estimación en 
 - Endpoints: `POST /api/v1/grua/tomar`, `POST /api/v1/grua/dejar`, `GET /api/v1/grua/eventos`.
 - pytest: 29 aprobadas.
 - Evidencia (`scripts/generar_evidencias.py ciclo`): 2 000 eventos en el núcleo, p95 = 0,009 ms; 400 eventos vía API HTTP en proceso, p50 = 2,4 ms, p95 = 3,1 ms, máx. = 21,5 ms. Umbral del Req. 3.3-3.4: < 500 ms. *Estimación en simulación con datos sintéticos, CPU local, sin latencia de red.*
+
+## 2026-12-03 - Bloque 3: gemelo digital, serialización y vistas (Req. 4-5)
+
+- API: `GET /api/v1/gemelo/estado` (con `?desde_secuencia=` para que el polling no reenvíe el estado si no cambió), `GET /api/v1/gemelo/ubicaciones` (filtros por bloque, bahía, fila, nivel), `GET /api/v1/gemelo/ubicacion/{bloque}/{bahia}/{fila}/{nivel}`, `GET /api/v1/gemelo/riesgo-remociones` (> 2 encima), `GET /api/v1/gemelo/exportar`, `POST /api/v1/gemelo/importar`, `POST /api/v1/demo/reiniciar`.
+- Serialización JSON con `timestamp_serializacion`, `version_sistema`, marca `DATOS_SINTETICOS` y checksum SHA-256 sobre JSON canónico; la importación rechaza estados alterados. Propiedad round-trip probada con hypothesis (60 estados aleatorios).
+- Frontend servido en `/`: vista 2D (planta por bloque; cada pila muestra sus niveles coloreados por riesgo: verde 0 encima, ámbar 1-2, rojo > 2), vista 3D con Three.js 0.170 por CDN (órbita, clic para seleccionar pila), filtros por bloque, bahía, fila y nivel que aplican a ambas vistas, panel Tomar–Dejar, validador ISO y lectura de imagen. Polling cada 2 s; las pilas que cambian destellan.
+- Verificación en navegador (Chromium headless con Playwright): carga, Tomar desde la UI y reflejo del cambio en el siguiente sondeo, rechazo de código ISO inválido y render 3D. Sin errores de JavaScript.
+- pytest: 35 aprobadas.

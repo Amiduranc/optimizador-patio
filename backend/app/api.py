@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -11,7 +12,7 @@ from backend.app import VERSION
 from backend.app.iso6346 import (CodigoISO6346, ErrorISO6346, formatear,
                                  formatear_legible, parsear)
 from backend.app.eventos import CicloGrua, EventoGrua
-from backend.app.metricas import ahora_iso
+from backend.app.metricas import ahora_iso, registrar_metrica
 from backend.app.patio import ErrorPatio, Patio, Ubicacion
 from backend.app.simulador import crear_patio_demo
 from vision import lector
@@ -117,6 +118,74 @@ def grua_dejar(s: SolicitudGrua) -> EventoGrua:
 def grua_eventos(n: int = 20) -> list[EventoGrua]:
     """Últimos eventos de grúa (más reciente primero)."""
     return estado.ciclo.ultimos(n)
+
+
+# ---------------------------------------------------------------- Gemelo digital
+
+@app.get("/api/v1/gemelo/estado", tags=["gemelo"])
+def gemelo_estado(desde_secuencia: int | None = Query(
+        None, description="Si no hubo cambios desde esta secuencia, responde sin_cambios")) -> dict:
+    """Estado completo del patio (Req. 4.1-4.2). Las vistas lo consultan cada 2 s."""
+    p = estado.patio
+    if desde_secuencia is not None and desde_secuencia == p.secuencia:
+        return {"sin_cambios": True, "secuencia": p.secuencia, "ultimo_cambio": p.ultimo_cambio.isoformat()}
+    return estado.patio.estado()
+
+
+@app.get("/api/v1/gemelo/ubicaciones", tags=["gemelo"])
+def gemelo_ubicaciones(bloque: str | None = None, bahia: int | None = None,
+                       fila: int | None = None, nivel: int | None = None) -> list[dict]:
+    """Contenedores filtrados por bloque, bahía, fila y/o nivel (Req. 4.3)."""
+    filtros = {"bloque": bloque, "bahia": bahia, "fila": fila, "nivel": nivel}
+    return [s for s in estado.patio.estado()["contenedores"]
+            if all(v is None or s[k] == v for k, v in filtros.items())]
+
+
+@app.get("/api/v1/gemelo/ubicacion/{bloque}/{bahia}/{fila}/{nivel}", tags=["gemelo"])
+def gemelo_ubicacion(bloque: str, bahia: int, fila: int, nivel: int) -> dict:
+    """Estado de un slot: código o vacío."""
+    try:
+        ub = Ubicacion(bloque=bloque, bahia=bahia, fila=fila, nivel=nivel)
+        estado.patio.validar_ubicacion(ub)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    codigo = estado.patio.contenedor_en(ub)
+    return {"ubicacion": ub.model_dump(), "clave": ub.clave, "ocupado": codigo is not None,
+            "codigo": codigo}
+
+
+@app.get("/api/v1/gemelo/riesgo-remociones", tags=["gemelo"])
+def gemelo_riesgo() -> list[dict]:
+    """Contenedores con más de 2 unidades apiladas encima (Req. 4.7)."""
+    return [s for s in estado.patio.estado()["contenedores"] if s["encima"] > 2]
+
+
+@app.get("/api/v1/gemelo/exportar", tags=["gemelo"])
+def gemelo_exportar() -> Response:
+    """Serializa el estado completo a JSON con timestamp, versión y checksum (Req. 5)."""
+    return Response(estado.patio.serializar(), media_type="application/json",
+                    headers={"Content-Disposition": "attachment; filename=estado_gemelo.json"})
+
+
+@app.post("/api/v1/gemelo/importar", tags=["gemelo"])
+async def gemelo_importar(request: Request) -> dict:
+    """Reconstruye el gemelo desde el JSON exportado (verifica el checksum)."""
+    texto = (await request.body()).decode("utf-8")
+    try:
+        patio = Patio.deserializar(texto)
+    except (ErrorPatio, ValueError, KeyError) as e:
+        raise _error_400(e)
+    estado.reiniciar(patio)
+    registrar_metrica("gemelo_importado_contenedores", patio.total_en_patio,
+                      "DATOS_SINTETICOS", "estado restaurado desde JSON con checksum válido")
+    return {"exitoso": True, "contenedores": patio.total_en_patio, "secuencia": patio.secuencia}
+
+
+@app.post("/api/v1/demo/reiniciar", tags=["sistema"])
+def demo_reiniciar() -> dict:
+    """Vuelve a cargar el patio de demostración (DATOS_SINTETICOS)."""
+    estado.reiniciar()
+    return {"exitoso": True, "contenedores": estado.patio.total_en_patio}
 
 
 # El frontend se monta al final para no tapar las rutas de la API.

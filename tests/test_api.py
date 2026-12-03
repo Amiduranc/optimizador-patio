@@ -34,3 +34,23 @@ def test_ciclo_grua_por_api():
     r = cliente.post("/api/v1/grua/dejar", json={"ubicacion": top.model_dump(), "operador_id": 5})
     assert r.status_code == 200 and r.json()["tipo"] == "DEJAR"
     assert cliente.get("/api/v1/grua/eventos").json()[0]["tipo"] == "DEJAR"
+
+
+def test_gemelo_estado_polling_y_filtros():
+    from backend.app.api import estado
+    estado.reiniciar()
+    e = cliente.get("/api/v1/gemelo/estado").json()
+    assert e["ocupacion"]["ocupados"] == len(e["contenedores"]) > 0
+    sin = cliente.get(f"/api/v1/gemelo/estado?desde_secuencia={e['secuencia']}").json()
+    assert sin["sin_cambios"] is True
+    solo_n1 = cliente.get("/api/v1/gemelo/ubicaciones?bloque=A&nivel=1").json()
+    assert solo_n1 and all(s["nivel"] == 1 and s["bloque"] == "A" for s in solo_n1)
+    assert all(s["encima"] > 2 for s in cliente.get("/api/v1/gemelo/riesgo-remociones").json())
+    assert cliente.get("/api/v1/gemelo/ubicacion/Z/1/1/1").status_code == 404
+
+
+def test_gemelo_exportar_importar():
+    texto = cliente.get("/api/v1/gemelo/exportar").text
+    r = cliente.post("/api/v1/gemelo/importar", content=texto)
+    assert r.status_code == 200 and r.json()["exitoso"]
+    assert cliente.post("/api/v1/gemelo/importar", content=texto.replace("SNT", "XXX", 1)).status_code == 400
